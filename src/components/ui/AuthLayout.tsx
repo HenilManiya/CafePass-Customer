@@ -138,6 +138,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
     backgroundColor: Colors.dark.cardBackground,
     padding: 20,
     borderRadius: 24,

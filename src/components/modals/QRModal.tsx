@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Animated, useWindowDimensions } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { X, RefreshCw } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
 import { refreshQrToken } from '@/services/cafePassApi';
-
-const { width } = Dimensions.get('window');
 
 interface QRModalProps {
   isVisible: boolean;
@@ -22,6 +20,8 @@ export function QRModal({
   cafeId,
   cafeLogo
 }: QRModalProps) {
+  const { width } = useWindowDimensions();
+  const qrSize = Math.min(width, 420) * 0.5;
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,11 +166,11 @@ export function QRModal({
                 >
                   <QRCode
                     value={qrToken}
-                    size={width * 0.45}
+                    size={qrSize}
                     color={Colors.dark.background}
                     backgroundColor="white"
                     logo={cafeLogo ? { uri: cafeLogo } : undefined}
-                    logoSize={width * 0.12}
+                    logoSize={qrSize * 0.26}
                     logoBorderRadius={8}
                     logoBackgroundColor="transparent"
                     logoMargin={0}

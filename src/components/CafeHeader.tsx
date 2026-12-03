@@ -1,10 +1,8 @@
-import { View, Text, Dimensions, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { MapPin } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
-
-const { width } = Dimensions.get('window');
 
 interface CafeHeaderProps {
   cafeName?: string;
@@ -19,6 +17,8 @@ export function CafeHeader({
   logoUrl,
   variant = 'large'
 }: CafeHeaderProps) {
+  const { width } = useWindowDimensions();
+  const smallSize = Math.min(Math.round(width * 0.12), 52);
   const isLarge = variant === 'large';
 
   return (
@@ -32,7 +32,7 @@ export function CafeHeader({
             source={{ uri: logoUrl }}
             style={[
               styles.image, 
-              isLarge ? styles.imageLarge : styles.imageSmall
+              isLarge ? styles.imageLarge : { width: smallSize, height: smallSize, borderRadius: smallSize / 2 }
             ]}
             contentFit="cover"
             cachePolicy="memory-disk"
@@ -114,11 +114,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-  },
-  imageSmall: {
-    width: width * 0.12,
-    height: width * 0.12,
-    borderRadius: (width * 0.12) / 2,
   },
   textContainer: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,17 @@ import {
   StyleSheet,
   TextInputProps,
   ViewStyle,
+  Platform,
 } from 'react-native';
 import { Eye, EyeOff } from '@/components/Icon';
+import { validatePhoneNumberLength, type CountryCode } from 'libphonenumber-js/max';
+import RnPhoneInput, {
+  getCountryByCca2,
+  getCountryByPhoneNumber,
+  getNationalPhoneNumber,
+  isValidPhoneNumber,
+  type ICountry,
+} from 'rn-international-phone-number';
 import { Colors } from '@/constants/Colors';
 
 // ─────────────────────────────────────────────
@@ -214,4 +223,176 @@ const styles = StyleSheet.create({
     marginTop: 5,
     marginLeft: 2,
   },
+  phoneContainer: {
+    backgroundColor: Colors.dark.dark,
+    borderRadius: 14,
+    height: 48,
+    borderWidth: 1,
+  },
+  phoneFlagContainer: {
+    backgroundColor: 'transparent',
+    borderTopLeftRadius: 14,
+    borderBottomLeftRadius: 14,
+    paddingHorizontal: 12,
+  },
+  phoneDivider: {
+    backgroundColor: Colors.dark.borderSubtle,
+  },
+  phoneCallingCode: {
+    color: Colors.dark.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  phoneInputText: {
+    color: Colors.dark.text,
+    fontSize: 14,
+  },
+  modalContainer: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '75%',
+    borderRadius: 20,
+    backgroundColor: Colors.dark.cardBackground,
+    borderWidth: 1,
+    borderColor: Colors.dark.borderSubtle,
+  },
+  modalSearchInput: {
+    backgroundColor: Colors.dark.dark,
+    color: Colors.dark.text,
+    borderColor: Colors.dark.borderSubtle,
+    borderRadius: 12,
+  },
+  modalCountryItem: {
+    backgroundColor: Colors.dark.dark,
+    borderColor: Colors.dark.borderSubtle,
+    borderRadius: 12,
+  },
 });
+
+// ─────────────────────────────────────────────
+// PhoneInput  (rn-international-phone-number)
+// ─────────────────────────────────────────────
+
+function getDialCode(country: ICountry | null): string {
+  if (!country?.idd?.root) return '+91';
+  const suffix = country.idd.suffixes?.length === 1 ? country.idd.suffixes[0] : '';
+  return `${country.idd.root}${suffix}`;
+}
+
+export function isValidInternationalPhone(phone: string): boolean {
+  const country = getCountryByPhoneNumber(phone) ?? getCountryByCca2('IN');
+  if (!country) return false;
+  return isValidPhoneNumber(getNationalPhoneNumber(phone) || phone, country);
+}
+
+export function PhoneInput({
+  label,
+  labelSuffix,
+  labelIcon,
+  error,
+  containerStyle,
+  value = '',
+  onChangeText,
+}: InputProps) {
+  const [selectedCountry, setSelectedCountry] = useState<ICountry | null>(() =>
+    (value ? getCountryByPhoneNumber(value) : undefined) ?? getCountryByCca2('IN') ?? null
+  );
+  const [nationalNumber, setNationalNumber] = useState(() =>
+    value ? getNationalPhoneNumber(value) : ''
+  );
+
+  useEffect(() => {
+    if (!value) return;
+    const digitsInValue = value.replace(/\D/g, '');
+    const currentDigits = nationalNumber.replace(/\D/g, '');
+    if (digitsInValue && !digitsInValue.endsWith(currentDigits)) {
+      const timer = setTimeout(() => {
+        setSelectedCountry(
+          getCountryByPhoneNumber(value) ?? getCountryByCca2('IN') ?? null
+        );
+        setNationalNumber(getNationalPhoneNumber(value));
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [value, nationalNumber]);
+
+  const handlePhoneChange = (nextNational: string) => {
+    const newDigits = nextNational.replace(/\D/g, '');
+    const oldDigits = nationalNumber.replace(/\D/g, '');
+
+    if (newDigits.length > oldDigits.length && selectedCountry) {
+      const cca2 = selectedCountry.cca2 as CountryCode;
+      const lengthStatus = cca2 ? validatePhoneNumberLength(newDigits, cca2) : undefined;
+      if (
+        lengthStatus === 'TOO_LONG' ||
+        (isValidPhoneNumber(oldDigits, selectedCountry) &&
+          !isValidPhoneNumber(newDigits, selectedCountry))
+      ) {
+        return;
+      }
+    }
+
+    setNationalNumber(nextNational);
+    onChangeText?.(newDigits ? `${getDialCode(selectedCountry)}${newDigits}` : '');
+  };
+
+  const handleCountryChange = (nextCountry: ICountry) => {
+    setSelectedCountry(nextCountry);
+    const digits = nationalNumber.replace(/\D/g, '');
+    if (digits) {
+      onChangeText?.(`${getDialCode(nextCountry)}${digits}`);
+    }
+  };
+
+  return (
+    <View style={[styles.wrapper, containerStyle]}>
+      <FieldLabel
+        label={label}
+        labelSuffix={labelSuffix}
+        labelIcon={labelIcon}
+      />
+      <RnPhoneInput
+        theme="dark"
+        defaultCountry="IN"
+        popularCountries={['IN', 'US', 'GB', 'AE', 'CA', 'AU']}
+        modalType="popup"
+        value={nationalNumber}
+        onChangePhoneNumber={handlePhoneChange}
+        country={selectedCountry}
+        onChangeCountry={handleCountryChange}
+        placeholder="98765 43210"
+        phoneInputPlaceholderTextColor={Colors.dark.placeholder}
+        modalSearchInputPlaceholderTextColor={Colors.dark.placeholder}
+        modalStyles={{
+          container: styles.modalContainer,
+          content: styles.modalContent,
+          searchInput: styles.modalSearchInput,
+          countryItem: styles.modalCountryItem,
+        }}
+        phoneInputStyles={{
+          container: [
+            styles.phoneContainer,
+            error ? styles.errorBorder : styles.normalBorder,
+          ],
+          flagContainer: styles.phoneFlagContainer,
+          divider: styles.phoneDivider,
+          callingCode: styles.phoneCallingCode,
+          input: [
+            styles.phoneInputText,
+            Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null,
+          ],
+          caret: { color: Colors.dark.textSecondary },
+        }}
+      />
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}

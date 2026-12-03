@@ -17,7 +17,7 @@ interface ConfettiBurstProps {
 
 export function ConfettiBurst({ visible }: ConfettiBurstProps) {
   const [{ anims, particles }] = useState(() => {
-    const { width } = Dimensions.get('window');
+    const width = Math.min(Dimensions.get('window').width, 500);
     return {
       anims: Array.from({ length: 30 }, () => new RNAnimated.Value(0)),
       particles: Array.from({ length: 30 }, (_, i) => ({

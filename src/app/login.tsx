@@ -5,7 +5,7 @@ import { loginCustomer, registerCustomer } from '@/services/cafePassApi';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { AuthLayout } from '@/components/ui/AuthLayout';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { Input, PasswordInput } from '@/components/ui/Input';
+import { Input, isValidInternationalPhone, PasswordInput, PhoneInput } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
@@ -36,6 +36,7 @@ export default function Login() {
     if (!isLogin) {
       if (!fullName.trim()) newErrors.fullName = 'Full Name is required';
       if (!phone.trim()) newErrors.phone = 'Phone is required';
+      else if (!isValidInternationalPhone(phone)) newErrors.phone = 'Enter a valid phone number for the selected country';
     }
     
     setErrors(newErrors);
@@ -94,10 +95,9 @@ export default function Login() {
                 error={errors.fullName}
               />
               
-              <Input
+              <PhoneInput
                 id="login-phone"
                 label="Phone Number"
-                placeholder="+1 234 567 8900"
                 value={phone}
                 onChangeText={setPhone}
                 error={errors.phone}

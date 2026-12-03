@@ -1,6 +1,8 @@
+import { Platform, StyleSheet, View } from 'react-native';
 import { Stack, Redirect, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
+import { Colors } from '@/constants/Colors';
 
 function RootLayoutNav() {
   const { session, initialized } = useAuth();
@@ -34,7 +36,25 @@ export default function Layout() {
 
   return (
     <AuthProvider>
-      <RootLayoutNav />
+      <View style={styles.webRoot}>
+        <View style={styles.appFrame}>
+          <RootLayoutNav />
+        </View>
+      </View>
     </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  webRoot: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+    alignItems: 'center',
+  },
+  appFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 500 : undefined,
+    overflow: 'hidden',
+  },
+});

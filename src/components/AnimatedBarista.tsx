@@ -14,7 +14,7 @@ import Animated, {
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/Colors';
 
-const { width } = Dimensions.get('window');
+const width = Math.min(Dimensions.get('window').width, 500);
 
 type Side = 'left' | 'right';
 

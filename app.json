@@ -12,6 +12,10 @@
       "bundleIdentifier": "com.cafepass.customer",
       "supportsTablet": false
     },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
+    },
     "android": {
       "package": "com.cafepass.customer",
       "adaptiveIcon": {
