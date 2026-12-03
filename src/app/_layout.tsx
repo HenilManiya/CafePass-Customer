@@ -1,11 +1,10 @@
-import { Stack, Redirect, useRouter, useSegments } from 'expo-router';
+import { Stack, Redirect, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { useEffect } from 'react';
+import { useAppUpdates } from '@/hooks/useAppUpdates';
 
 function RootLayoutNav() {
   const { session, initialized } = useAuth();
   const segments = useSegments();
-  const router = useRouter();
 
   if (!initialized) return null;
 
@@ -21,10 +20,7 @@ function RootLayoutNav() {
   }
 
   return (
-    <Stack 
-      screenOptions={{ headerShown: false }}
-      initialRouteName={session ? '(tabs)' : 'login'}
-    >
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="signup" options={{ headerShown: false, gestureEnabled: false }} />
@@ -34,6 +30,8 @@ function RootLayoutNav() {
 }
 
 export default function Layout() {
+  useAppUpdates();
+
   return (
     <AuthProvider>
       <RootLayoutNav />

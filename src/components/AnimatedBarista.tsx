@@ -51,7 +51,6 @@ const REACH_BOX = 54; // how far in front of the body (x = 100) the stamp lands
 const SURF_Y = 174; // height of the card surface
 const PRESS = 2; // pad sinks slightly into the card on impact
 const TIP_X = 100 + REACH_BOX;
-const STAMP_REACH_PX = REACH_BOX * SCALE; // used to position him beside the slot
 
 const OFF_LEFT = -220;
 const OFF_RIGHT = width + 140;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
 import { AnimatedView as MotiView, AnimatePresence } from '@/components/ui/AnimatedView';
 import { Colors } from '@/constants/Colors';

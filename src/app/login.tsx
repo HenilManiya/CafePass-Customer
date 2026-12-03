@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/shared';
-import { Coffee, ArrowRight, AlertCircle } from '@/components/Icon';
+import { ArrowRight, AlertCircle } from '@/components/Icon';
 import { AnimatedView as MotiView, AnimatePresence } from '@/components/ui/AnimatedView';
 import { Input, PasswordInput } from '@/components/ui/Input';
 
@@ -28,9 +28,8 @@ export default function Login() {
   
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  
-  const { height, width } = useWindowDimensions();
+
+  const { height } = useWindowDimensions();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

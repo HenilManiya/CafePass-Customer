@@ -31,6 +31,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan cafe QR codes."
+        }
       ]
     ],
     "experiments": {
@@ -42,6 +48,12 @@
       "eas": {
         "projectId": "6da6169b-bb9e-4083-942f-a88a3babab0a"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6da6169b-bb9e-4083-942f-a88a3babab0a"
     }
   }
 }

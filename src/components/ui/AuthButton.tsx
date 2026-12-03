@@ -1,4 +1,3 @@
-import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, TouchableOpacityProps } from 'react-native';
 import { ArrowRight } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';

@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X } from '@/components/Icon';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeHeader } from '@/components/ui/HomeHeader';
 import { useAuthStore } from '@/context/AuthContext';
 import { CameraPermissionView } from '@/components/scanner/CameraPermissionView';

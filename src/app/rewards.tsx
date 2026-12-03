@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { Image } from 'expo-image';
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Heart, Coffee } from '@/components/Icon';
@@ -9,8 +9,61 @@ import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useAuthStore } from '@/context/AuthContext';
 import { supabase } from '@/shared';
-import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { QRModal } from '@/components/modals/QRModal';
+
+const RewardCard = memo(function RewardCard({
+  item,
+  onUseReward,
+}: {
+  item: any;
+  onUseReward: (cafeId: string, cafeLogo?: string) => void;
+}) {
+  const isRedeemed = item.status !== 'AVAILABLE';
+  const dateSource = item.created_at || item.updated_at;
+  const formattedDate = dateSource ? new Date(dateSource).toLocaleDateString() : '';
+  return (
+    <View style={[styles.rewardCardContainer, isRedeemed && styles.rewardCardRedeemed]}>
+      <View style={styles.rewardCardGradientWrapper}>
+        <View style={styles.rewardCardContent}>
+          <View style={styles.rewardHeader}>
+            <View style={styles.cafeInfoRow}>
+              {item.cafes?.logo_url ? (
+                <Image source={{ uri: item.cafes.logo_url }} style={styles.cafeLogo} />
+              ) : (
+                <View style={[styles.cafeLogo, { alignItems: 'center', justifyContent: 'center' }]}>
+                  <Coffee size={20} color={isRedeemed ? Colors.dark.muted : Colors.dark.hex_2e1911} />
+                </View>
+              )}
+              <View>
+                <Text style={[styles.rewardCafe, isRedeemed && styles.textRedeemed]}>{item.cafes?.name || 'Cafe'}</Text>
+                <Text style={[styles.rewardDate, isRedeemed && styles.textRedeemed]}>{formattedDate}</Text>
+              </View>
+            </View>
+            <View style={[styles.rewardBadge, isRedeemed && styles.rewardBadgeRedeemed]}>
+              <Text style={[styles.rewardBadgeText, isRedeemed && styles.rewardBadgeTextRedeemed]}>{isRedeemed ? 'REDEEMED' : 'FREE'}</Text>
+            </View>
+          </View>
+          <Text style={[styles.rewardDesc, isRedeemed && styles.textRedeemed]}>Valid for any regular sized coffee.</Text>
+
+          <View style={[styles.dashedLine, isRedeemed && styles.dashedLineRedeemed]} />
+
+          <View style={styles.rewardFooter}>
+            <View />
+            {!isRedeemed ? (
+              <TouchableOpacity style={styles.claimBtn} onPress={() => onUseReward(item.cafe_id, item.cafes?.logo_url)}>
+                <Text style={styles.claimBtnText}>Use Now</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.redeemedBtn}>
+                <Text style={styles.redeemedBtnText}>Used</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+});
 
 export default function RewardsScreen() {
   const router = useRouter();
@@ -23,86 +76,57 @@ export default function RewardsScreen() {
   const [activeCafeLogo, setActiveCafeLogo] = useState<string | undefined>();
 
   useEffect(() => {
-    fetchRewards();
-  }, [session?.user?.id]);
+    const userId = session?.user?.id;
+    if (!userId) return;
 
-  const fetchRewards = async () => {
-    if (!session?.user?.id) return;
-    try {
-      const { data, error } = await supabase
-        .from('rewards')
-        .select('*, cafes(name, logo_url)')
-        .eq('customer_id', session.user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        // Fallback if created_at doesn't exist
-        const { data: fallbackData } = await supabase
+    let cancelled = false;
+    async function loadRewards() {
+      try {
+        const { data, error } = await supabase
           .from('rewards')
           .select('*, cafes(name, logo_url)')
-          .eq('customer_id', session.user.id);
-        setRewards(fallbackData || []);
-      } else {
-        setRewards(data || []);
-      }
-    } catch (err) {
-      console.error('Error fetching rewards', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+          .eq('customer_id', userId)
+          .order('created_at', { ascending: false });
 
-  const handleUseReward = (cafeId: string, cafeLogo?: string) => {
+        if (error) {
+          // Fallback if created_at doesn't exist
+          const { data: fallbackData } = await supabase
+            .from('rewards')
+            .select('*, cafes(name, logo_url)')
+            .eq('customer_id', userId);
+          if (!cancelled) {
+            setRewards(fallbackData || []);
+          }
+        } else if (!cancelled) {
+          setRewards(data || []);
+        }
+      } catch (err) {
+        console.error('Error fetching rewards', err);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadRewards();
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
+
+  const handleUseReward = useCallback((cafeId: string, cafeLogo?: string) => {
     setActiveCafeId(cafeId);
     setActiveCafeLogo(cafeLogo);
     setIsQRModalVisible(true);
-  };
+  }, []);
 
-  const renderReward = ({ item, index }: { item: any, index: number }) => {
-    const isRedeemed = item.status !== 'AVAILABLE';
-    return (
-      <MotiView from={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: index * 100 }} style={[styles.rewardCardContainer, isRedeemed && styles.rewardCardRedeemed]}>
-        <View style={styles.rewardCardGradientWrapper}>
-          <View style={styles.rewardCardContent}>
-            <View style={styles.rewardHeader}>
-              <View style={styles.cafeInfoRow}>
-                {item.cafes?.logo_url ? (
-                  <Image source={{ uri: item.cafes.logo_url }} style={styles.cafeLogo} />
-                ) : (
-                  <View style={[styles.cafeLogo, { alignItems: 'center', justifyContent: 'center' }]}>
-                    <Coffee size={20} color={isRedeemed ? Colors.dark.muted : Colors.dark.hex_2e1911} />
-                  </View>
-                )}
-                <View>
-                  <Text style={[styles.rewardCafe, isRedeemed && styles.textRedeemed]}>{item.cafes?.name || 'Cafe'}</Text>
-                  <Text style={[styles.rewardDate, isRedeemed && styles.textRedeemed]}>{new Date(item.created_at || item.updated_at || Date.now()).toLocaleDateString()}</Text>
-                </View>
-              </View>
-              <View style={[styles.rewardBadge, isRedeemed && styles.rewardBadgeRedeemed]}>
-                <Text style={[styles.rewardBadgeText, isRedeemed && styles.rewardBadgeTextRedeemed]}>{isRedeemed ? 'REDEEMED' : 'FREE'}</Text>
-              </View>
-            </View>
-            <Text style={[styles.rewardDesc, isRedeemed && styles.textRedeemed]}>Valid for any regular sized coffee.</Text>
-            
-            <View style={[styles.dashedLine, isRedeemed && styles.dashedLineRedeemed]} />
-            
-            <View style={styles.rewardFooter}>
-              <View />
-              {!isRedeemed ? (
-                <TouchableOpacity style={styles.claimBtn} onPress={() => handleUseReward(item.cafe_id, item.cafes?.logo_url)}>
-                  <Text style={styles.claimBtnText}>Use Now</Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.redeemedBtn}>
-                  <Text style={styles.redeemedBtnText}>Used</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        </View>
-      </MotiView>
-    );
-  };
+  const renderReward = useCallback(
+    ({ item }: { item: any }) => (
+      <RewardCard item={item} onUseReward={handleUseReward} />
+    ),
+    [handleUseReward]
+  );
 
   return (
     <View style={styles.container}>
@@ -133,6 +157,11 @@ export default function RewardsScreen() {
             renderItem={renderReward}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
+            windowSize={11}
+            updateCellsBatchingPeriod={30}
+            removeClippedSubviews={false}
           />
         )}
       </SafeAreaView>

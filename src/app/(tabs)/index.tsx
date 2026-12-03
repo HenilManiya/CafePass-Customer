@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/shared';
 import { useAuthStore } from '@/context/AuthContext';
-import { LogOut } from '@/components/Icon';
-import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { LinearGradient } from '@/components/LinearGradient';
 import { HomeHeader } from '@/components/ui/HomeHeader';
 import { DigitalCard } from '@/components/cards/DigitalCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Colors } from '@/constants/Colors';
-import { Typography } from '@/constants/Typography';
 
 export default function Home() {
   const { session, profile, signOut } = useAuthStore();
@@ -72,7 +69,7 @@ export default function Home() {
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={onRefresh}
-          ListEmptyComponent={!loading ? <EmptyState /> : null}
+          ListEmptyComponent={!loading ? <EmptyState /> : undefined}
         />
       </SafeAreaView>
     </View>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -8,7 +8,69 @@ import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useAuthStore } from '@/context/AuthContext';
 import { supabase } from '@/shared';
-import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
+
+interface HistoryItem {
+  id: string;
+  cafeId?: string;
+  cafeName: string;
+  branchName: string;
+  location?: string;
+  date: Date;
+  type: string;
+  amount: string;
+  isReward: boolean;
+}
+
+const HistoryRow = memo(function HistoryRow({
+  item,
+  isLast,
+  onPressCafe,
+}: {
+  item: HistoryItem;
+  isLast: boolean;
+  onPressCafe: (cafeId?: string) => void;
+}) {
+  return (
+    <View style={styles.historyRow}>
+      <View style={styles.dateCol}>
+        <Text style={styles.dateDay}>{item.date.getDate()}</Text>
+        <Text style={styles.dateMonth}>{item.date.toLocaleString('default', { month: 'short' })}</Text>
+      </View>
+
+      <View style={styles.timelineTrack}>
+        <View style={[styles.dot, item.isReward && styles.dotReward]} />
+        {!isLast && <View style={styles.line} />}
+      </View>
+
+      <View style={styles.historyContent}>
+        <View style={styles.historyTitleRow}>
+          <TouchableOpacity onPress={() => onPressCafe(item.cafeId)}>
+            <Text style={styles.historyTitle}>{item.cafeName}</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.locationRow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
+            <MapPin size={12} color={Colors.dark.muted} />
+            <Text style={styles.historyLocation} numberOfLines={1}>{item.branchName}</Text>
+          </View>
+          {item.location && (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(item.location!)}`)}
+              style={styles.historyMapBtn}
+            >
+              <MapPin size={12} color={Colors.dark.primary} />
+              <Text style={styles.historyMapBtnText}>Map</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <View style={styles.historyFooter}>
+          <Text style={styles.historyType}>{item.type}</Text>
+          <Text style={[styles.historyAmount, item.isReward && styles.historyAmountReward]}>{item.amount}</Text>
+        </View>
+      </View>
+    </View>
+  );
+});
 
 export default function HistoryScreen() {
   const router = useRouter();
@@ -17,16 +79,16 @@ export default function HistoryScreen() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchHistory();
-  }, [session?.user?.id]);
+    const userId = session?.user?.id;
+    if (!userId) return;
 
-  const fetchHistory = async () => {
-    if (!session?.user?.id) return;
-    try {
-      const [cardsRes, rewardsRes] = await Promise.all([
-        supabase.from('digital_cards').select('*, cafes(name, branch_name, location)').eq('customer_id', session.user.id),
-        supabase.from('rewards').select('*, cafes(name, branch_name, location)').eq('customer_id', session.user.id)
-      ]);
+    let cancelled = false;
+    async function loadHistory() {
+      try {
+        const [cardsRes, rewardsRes] = await Promise.all([
+          supabase.from('digital_cards').select('*, cafes(name, branch_name, location)').eq('customer_id', userId),
+          supabase.from('rewards').select('*, cafes(name, branch_name, location)').eq('customer_id', userId)
+        ]);
 
       let generatedHistory: any[] = [];
 
@@ -83,55 +145,41 @@ export default function HistoryScreen() {
           }
       });
       
-      // Sort history descending by date
-      generatedHistory.sort((a, b) => b.date.getTime() - a.date.getTime());
-      setHistory(generatedHistory);
-    } catch (err) {
-      console.error('Error fetching history', err);
-    } finally {
-      setLoading(false);
+        // Sort history descending by date
+        generatedHistory.sort((a, b) => b.date.getTime() - a.date.getTime());
+        if (!cancelled) {
+          setHistory(generatedHistory);
+        }
+      } catch (err) {
+        console.error('Error fetching history', err);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
-  };
 
-  const renderHistoryItem = ({ item, index }: { item: any, index: number }) => (
-    <MotiView from={{ opacity: 0, translateX: -20 }} animate={{ opacity: 1, translateX: 0 }} transition={{ delay: index * 50 }} style={styles.historyRow}>
-      <View style={styles.dateCol}>
-        <Text style={styles.dateDay}>{item.date.getDate()}</Text>
-        <Text style={styles.dateMonth}>{item.date.toLocaleString('default', { month: 'short' })}</Text>
-      </View>
-      
-      <View style={styles.timelineTrack}>
-         <View style={[styles.dot, item.isReward && styles.dotReward]} />
-         {index !== history.length - 1 && <View style={styles.line} />}
-      </View>
+    loadHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
 
-      <View style={styles.historyContent}>
-        <View style={styles.historyTitleRow}>
-          <TouchableOpacity onPress={() => item.cafeId && router.push(`/cafe/${item.cafeId}`)}>
-            <Text style={styles.historyTitle}>{item.cafeName}</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.locationRow}>
-           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-              <MapPin size={12} color={Colors.dark.muted} />
-              <Text style={styles.historyLocation} numberOfLines={1}>{item.branchName}</Text>
-           </View>
-           {item.location && (
-             <TouchableOpacity 
-               onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(item.location)}`)}
-               style={styles.historyMapBtn}
-             >
-               <MapPin size={12} color={Colors.dark.primary} />
-               <Text style={styles.historyMapBtnText}>Map</Text>
-             </TouchableOpacity>
-           )}
-        </View>
-        <View style={styles.historyFooter}>
-           <Text style={styles.historyType}>{item.type}</Text>
-           <Text style={[styles.historyAmount, item.isReward && styles.historyAmountReward]}>{item.amount}</Text>
-        </View>
-      </View>
-    </MotiView>
+  const handlePressCafe = useCallback((cafeId?: string) => {
+    if (cafeId) {
+      router.push(`/cafe/${cafeId}`);
+    }
+  }, [router]);
+
+  const renderHistoryItem = useCallback(
+    ({ item, index }: { item: HistoryItem; index: number }) => (
+      <HistoryRow
+        item={item}
+        isLast={index === history.length - 1}
+        onPressCafe={handlePressCafe}
+      />
+    ),
+    [history.length, handlePressCafe]
   );
 
   return (
@@ -163,6 +211,11 @@ export default function HistoryScreen() {
             renderItem={renderHistoryItem}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={11}
+            updateCellsBatchingPeriod={30}
+            removeClippedSubviews={false}
           />
         )}
       </SafeAreaView>

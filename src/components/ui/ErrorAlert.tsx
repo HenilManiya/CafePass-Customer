@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView, AnimatePresence } from '@/components/ui/AnimatedView';
 import { AlertCircle } from '@/components/Icon';

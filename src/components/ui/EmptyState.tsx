@@ -1,5 +1,4 @@
-import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { CafePassLogo } from '@/components/CafePassLogo';
 import { Colors } from '@/constants/Colors';

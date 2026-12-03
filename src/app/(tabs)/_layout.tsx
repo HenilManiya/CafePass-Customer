@@ -1,30 +1,35 @@
-import React from 'react';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Coffee, Scan, User } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 
-function CustomTabBar({ state, descriptors, navigation }: any) {
+function CustomTabBar({ state, navigateToTab }: any) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const currentRoute = state.routes[state.index].name;
+  const currentRoute = state.routes[state.index]?.name;
+
+  const goToTab = (name: string) => {
+    const route = state.routes.find((r: any) => r.name === name);
+    if (route) {
+      navigateToTab(route.key);
+    }
+  };
 
   return (
     <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 16), height: 72 + Math.max(insets.bottom, 0) }]}>
-      <TouchableOpacity onPress={() => navigation.navigate('index')} style={[styles.tabButton, { opacity: currentRoute === 'index' ? 1 : 0.4 }]}>
+      <TouchableOpacity onPress={() => goToTab('index')} style={[styles.tabButton, { opacity: currentRoute === 'index' ? 1 : 0.4 }]}>
         <Coffee size={24} color={currentRoute === 'index' ? Colors.dark.primary : 'white'} />
         <Text style={[styles.tabText, { color: currentRoute === 'index' ? Colors.dark.primary : 'white' }]}>Cards</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => navigation.navigate('scan')} style={styles.centerScannerButton}>
+      <TouchableOpacity onPress={() => goToTab('scan')} style={styles.centerScannerButton}>
         <View style={styles.scannerCircle}>
           <Scan size={26} color={Colors.dark.dark} />
         </View>
         <Text style={styles.scannerLabel}>Scan QR</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => navigation.navigate('profile')} style={[styles.tabButton, { opacity: currentRoute === 'profile' ? 1 : 0.4 }]}>
+      <TouchableOpacity onPress={() => goToTab('profile')} style={[styles.tabButton, { opacity: currentRoute === 'profile' ? 1 : 0.4 }]}>
         <User size={24} color={currentRoute === 'profile' ? Colors.dark.primary : 'white'} />
         <Text style={[styles.tabText, { color: currentRoute === 'profile' ? Colors.dark.primary : 'white' }]}>Profile</Text>
       </TouchableOpacity>

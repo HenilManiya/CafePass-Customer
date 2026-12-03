@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { useRouter } from 'expo-router';

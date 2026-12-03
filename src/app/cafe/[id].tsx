@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, TouchableOpacity, Linking, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/LinearGradient';
@@ -37,21 +37,33 @@ export default function CafeCardScreen() {
   const slotRefs = useRef<Record<number, View | null>>({});
   const [slotCoordinates, setSlotCoordinates] = useState<Record<number, { x: number; y: number }>>({});
 
-  const measureSlot = (index: number) => {
-    const slotEl = slotRefs.current[index];
+  const measureSlotLayout = (
+    index: number,
+    onDone?: () => void
+  ) => {
+    const slotEl = slotRefs.current[index] as any;
     const containerEl = punchCardContainerRef.current;
-    if (slotEl && containerEl) {
+    if (slotEl && containerEl && typeof slotEl.measureLayout === 'function') {
       slotEl.measureLayout(
         containerEl,
-        (left, top, slotWidth, height) => {
+        (left: number, top: number, slotWidth: number, height: number) => {
           setSlotCoordinates((prev) => ({
             ...prev,
             [index]: { x: left + slotWidth / 2, y: top + height / 2 },
           }));
+          onDone?.();
         },
-        () => { }
+        () => {
+          onDone?.();
+        }
       );
+    } else {
+      onDone?.();
     }
+  };
+
+  const measureSlot = (index: number) => {
+    measureSlotLayout(index);
   };
 
   const cardRef = useRef<any>(null);
@@ -147,31 +159,12 @@ export default function CafeCardScreen() {
               animatingRef.current = true;
 
               const targetIndex = newPunches - 1;
-              const slotEl = slotRefs.current[targetIndex];
-              const containerEl = punchCardContainerRef.current;
-
               const startAnimation = () => {
                 setAnimatingPunch({ active: true, targetPunches: newPunches });
                 setIsQRModalVisible(false);
               };
 
-              if (slotEl && containerEl) {
-                slotEl.measureLayout(
-                  containerEl,
-                  (left, top, slotWidth, height) => {
-                    setSlotCoordinates((prev) => ({
-                      ...prev,
-                      [targetIndex]: { x: left + slotWidth / 2, y: top + height / 2 },
-                    }));
-                    startAnimation();
-                  },
-                  () => {
-                    startAnimation();
-                  }
-                );
-              } else {
-                startAnimation();
-              }
+              measureSlotLayout(targetIndex, startAnimation);
             } else if (!newRecord.is_completed && !animatingRef.current) {
               const max = cafeDetails?.max_punches || 10;
               if (cardRef.current?.punch_count >= max && newPunches === 0) {

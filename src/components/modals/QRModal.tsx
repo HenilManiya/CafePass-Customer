@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet, Animated } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { X, RefreshCw } from '@/components/Icon';

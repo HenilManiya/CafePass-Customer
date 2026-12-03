@@ -4,7 +4,7 @@
  * All paths sourced from the Lucide icon set (ISC license).
  */
 import React from 'react';
-import Svg, { Path, Circle, Line, Polyline, Rect, Polygon } from 'react-native-svg';
+import Svg, { Path, Circle, Line, Polyline, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/Colors';
 
 interface IconProps {

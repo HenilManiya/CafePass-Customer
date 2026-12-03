@@ -1,9 +1,27 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, View, Text, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { Colors } from '@/constants/Colors';
 
 export function ScanFrame() {
+  const [scanAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
+        Animated.timing(scanAnim, { toValue: 0, duration: 2000, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [scanAnim]);
+
+  const scanTranslateY = scanAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-130, 130],
+  });
+
   return (
     <View style={styles.scanAreaContainer} pointerEvents="none">
       <MotiView
@@ -16,15 +34,15 @@ export function ScanFrame() {
         <View style={[styles.corner, styles.cornerTR]} />
         <View style={[styles.corner, styles.cornerBL]} />
         <View style={[styles.corner, styles.cornerBR]} />
-        <MotiView 
-          from={{ translateY: -130, opacity: 0 }}
-          animate={{ translateY: 130, opacity: [0, 1, 1, 0] }}
-          transition={{ loop: true, type: 'timing', duration: 2000 }}
-          style={styles.scanLine}
+        <Animated.View
+          style={[
+            styles.scanLine,
+            { transform: [{ translateY: scanTranslateY }] },
+          ]}
         />
       </MotiView>
       <View style={styles.instructionBadge}>
-        <Text style={styles.instructionText}>Point camera at the Cafe's QR Code</Text>
+        <Text style={styles.instructionText}>Point camera at the Cafe&apos;s QR Code</Text>
       </View>
     </View>
   );
