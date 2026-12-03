@@ -5,7 +5,13 @@ import { loginCustomer, registerCustomer } from '@/services/cafePassApi';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { AuthLayout } from '@/components/ui/AuthLayout';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { Input, isValidInternationalPhone, PasswordInput, PhoneInput } from '@/components/ui/Input';
+import {
+  DateInput,
+  Input,
+  isValidInternationalPhone,
+  PasswordInput,
+  PhoneInput,
+} from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
@@ -19,6 +25,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [dob, setDob] = useState('');
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState('');
@@ -37,6 +44,7 @@ export default function Login() {
       if (!fullName.trim()) newErrors.fullName = 'Full Name is required';
       if (!phone.trim()) newErrors.phone = 'Phone is required';
       else if (!isValidInternationalPhone(phone)) newErrors.phone = 'Enter a valid phone number for the selected country';
+      if (!dob.trim()) newErrors.dob = 'Date of Birth is required';
     }
     
     setErrors(newErrors);
@@ -51,7 +59,7 @@ export default function Login() {
     try {
       const nextSession = isLogin
         ? await loginCustomer(email, password)
-        : await registerCustomer({ email, password, fullName, phone });
+        : await registerCustomer({ email, password, fullName, phone, dob });
 
       if (nextSession) {
         setSession(nextSession);
@@ -101,6 +109,14 @@ export default function Login() {
                 value={phone}
                 onChangeText={setPhone}
                 error={errors.phone}
+              />
+
+              <DateInput
+                id="login-dob"
+                label="Date of Birth"
+                value={dob}
+                onChangeText={setDob}
+                error={errors.dob}
               />
             </MotiView>
           )}

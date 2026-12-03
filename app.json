@@ -41,7 +41,8 @@
         {
           "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan cafe QR codes."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

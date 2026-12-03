@@ -66,14 +66,15 @@ export async function registerCustomer(params: {
   password: string;
   fullName: string;
   phone: string;
+  dob: string;
 }) {
-  const { email, password, fullName, phone } = params;
+  const { email, password, fullName, phone, dob } = params;
   const { data: res, error } = await supabase.functions.invoke('auth', {
     body: {
       action: 'register',
       email,
       password,
-      metadata: { full_name: fullName, phone },
+      metadata: { full_name: fullName, phone, dob },
     },
   });
   if (error) throw error;
