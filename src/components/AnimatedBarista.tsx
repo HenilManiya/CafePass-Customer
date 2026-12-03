@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Dimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -267,12 +267,13 @@ export function AnimatedBarista({
 }: Props) {
   const onStampRef = useRef(onStamp);
   const onCompleteRef = useRef(onComplete);
-  onStampRef.current = onStamp;
-  onCompleteRef.current = onComplete;
+  useEffect(() => {
+    onStampRef.current = onStamp;
+    onCompleteRef.current = onComplete;
+  });
 
   // Decide (once) where he comes from and where he leaves: dir +1 = moving right, -1 = moving left
-  const cfg = useRef<{ enterDir: 1 | -1; exitDir: 1 | -1 } | null>(null);
-  if (!cfg.current) {
+  const [{ enterDir, exitDir }] = useState<{ enterDir: 1 | -1; exitDir: 1 | -1 }>(() => {
     const enterDir: 1 | -1 =
       enterFrom === 'left' ? 1 : enterFrom === 'right' ? -1 : Math.random() < 0.5 ? 1 : -1;
     let exitDir: 1 | -1;
@@ -281,9 +282,8 @@ export function AnimatedBarista({
     else if (exitTo === 'same') exitDir = enterDir;
     else if (exitTo === 'opposite') exitDir = enterDir === 1 ? -1 : 1;
     else exitDir = Math.random() < 0.5 ? 1 : -1;
-    cfg.current = { enterDir, exitDir };
-  }
-  const { enterDir, exitDir } = cfg.current;
+    return { enterDir, exitDir };
+  });
 
   // Target slot on the 5x2 grid
   const row = Math.floor(targetSlotIndex / 5);

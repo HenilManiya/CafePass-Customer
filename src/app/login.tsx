@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/shared';
-import { ArrowRight, AlertCircle } from '@/components/Icon';
-import { AnimatedView as MotiView, AnimatePresence } from '@/components/ui/AnimatedView';
+import { AuthButton } from '@/components/ui/AuthButton';
+import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Input, PasswordInput } from '@/components/ui/Input';
 
 import { CafePassLogo } from '@/components/CafePassLogo';
@@ -170,19 +171,7 @@ export default function Login() {
           animate={{ opacity: 1, scale: 1 }}
           style={styles.card}
         >
-          <AnimatePresence>
-            {serverError ? (
-              <MotiView
-                from={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                style={styles.errorAlert}
-              >
-                <AlertCircle size={18} color={Colors.dark.error} />
-                <Text style={styles.errorAlertText}>{serverError}</Text>
-              </MotiView>
-            ) : null}
-          </AnimatePresence>
+          <ErrorAlert error={serverError} />
 
           {!isLogin && (
             <MotiView
@@ -230,19 +219,12 @@ export default function Login() {
             error={errors.password}
           />
 
-          <TouchableOpacity 
-            disabled={loading}
-            style={[
-              styles.primaryButton,
-              loading && styles.buttonDisabled
-            ]}
+          <AuthButton
+            title={isLogin ? 'Sign In' : 'Create Account'}
+            loading={loading}
+            loadingText="Processing..."
             onPress={handleAuth}
-          >
-            <Text style={styles.primaryButtonText}>
-              {loading ? 'Processing...' : (isLogin ? 'Sign In' : 'Create Account')}
-            </Text>
-            {!loading && <ArrowRight size={18} color={Colors.dark.dark} />}
-          </TouchableOpacity>
+          />
         </MotiView>
 
         <MotiView
@@ -314,47 +296,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
-  errorAlert: {
-    backgroundColor: Colors.dark.errorBackground,
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.dark.errorBorder,
-  },
-  errorAlertText: {
-    color: Colors.dark.hex_fecaca,
-    marginLeft: 8,
-    flex: 1,
-    fontSize: 13,
-  },
   fieldGroup: {
     marginBottom: 0,
-  },
-  primaryButton: {
-    backgroundColor: Colors.dark.primary,
-    minHeight: 48,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-    shadowColor: Colors.dark.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  primaryButtonText: {
-    color: Colors.dark.dark,
-    fontWeight: 'bold',
-    fontSize: 15,
-    marginRight: 8,
   },
   footer: {
     alignItems: 'center',

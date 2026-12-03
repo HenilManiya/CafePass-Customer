@@ -2,10 +2,11 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Clock, MapPin } from '@/components/Icon';
+import { Clock, MapPin } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useAuthStore } from '@/context/AuthContext';
 import { supabase } from '@/shared';
 
@@ -186,13 +187,7 @@ export default function HistoryScreen() {
     <View style={styles.container}>
       <LinearGradient colors={[Colors.dark.background, Colors.dark.hex_1c0f0a]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <ChevronLeft size={24} color={Colors.dark.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Punch History</Text>
-          <View style={{ width: 24 }} />
-        </View>
+        <ScreenHeader title="Punch History" />
 
         {loading ? (
           <View style={styles.centerContent}>
@@ -226,9 +221,6 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   safeArea: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20 },
-  backBtn: { padding: 8, marginLeft: -8 },
-  headerTitle: { fontSize: 20, fontFamily: Typography.serif, color: Colors.dark.text, fontWeight: 'bold' },
   centerContent: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   emptyText: { color: Colors.dark.text, fontSize: 18, marginTop: 16, fontFamily: Typography.serif, fontWeight: 'bold' },
   emptySubtext: { color: Colors.dark.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center' },

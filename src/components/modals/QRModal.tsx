@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet, Animated } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { X, RefreshCw } from '@/components/Icon';
@@ -26,10 +26,10 @@ export function QRModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(600)).current;
-  const qrOpacity = useRef(new Animated.Value(0)).current;
-  const qrScale = useRef(new Animated.Value(0.95)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateY] = useState(() => new Animated.Value(600));
+  const [qrOpacity] = useState(() => new Animated.Value(0));
+  const [qrScale] = useState(() => new Animated.Value(0.95));
   const [render, setRender] = useState(isVisible);
 
   const fetchQRToken = async (id: string, isManual = false) => {
@@ -53,11 +53,14 @@ export function QRModal({
   };
 
   useEffect(() => {
-    if (isVisible && cafeId) {
-      fetchQRToken(cafeId, false);
-    } else if (!isVisible) {
-      setQrToken(null);
-    }
+    const timer = setTimeout(() => {
+      if (isVisible && cafeId) {
+        void fetchQRToken(cafeId, false);
+      } else if (!isVisible) {
+        setQrToken(null);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isVisible, cafeId]);
 
   const onRetry = () => {
@@ -66,7 +69,7 @@ export function QRModal({
 
   useEffect(() => {
     if (isVisible) {
-      setRender(true);
+      const timer = setTimeout(() => setRender(true), 0);
       Animated.parallel([
         Animated.timing(opacity, {
           toValue: 1,
@@ -80,6 +83,7 @@ export function QRModal({
           useNativeDriver: true,
         }),
       ]).start();
+      return () => clearTimeout(timer);
     } else {
       Animated.parallel([
         Animated.timing(opacity, {

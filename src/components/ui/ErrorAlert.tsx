@@ -14,7 +14,7 @@ export function ErrorAlert({ error }: ErrorAlertProps) {
         <MotiView 
           from={{ opacity: 0, translateY: -10 }}
           animate={{ opacity: 1, translateY: 0 }}
-          exit={{ opacity: 0, height: 0 }}
+          exit={{ opacity: 0, translateY: -10 }}
           style={styles.errorAlert}
         >
           <AlertCircle size={18} color={Colors.dark.error} />

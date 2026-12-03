@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, Linking, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Linking, StyleSheet, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,7 +13,6 @@ import { CafePassLogo } from '@/components/CafePassLogo';
 import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
 import { PunchCard } from '@/components/cards/PunchCard';
 import { QRModal } from '@/components/modals/QRModal';
-import { ScrollView } from 'react-native';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
@@ -114,8 +113,11 @@ export default function CafeCardScreen() {
   }, [id, session]);
 
   useEffect(() => {
-    fetchCardDetails();
-  }, []);
+    const timer = setTimeout(() => {
+      void fetchCardDetails();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchCardDetails]);
 
 
   const handleOpenQR = () => {

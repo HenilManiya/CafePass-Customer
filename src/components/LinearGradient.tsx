@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useId } from 'react';
 import { View, StyleSheet, ViewProps } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { Colors } from '@/constants/Colors';
@@ -54,8 +54,7 @@ export function LinearGradient({
   children,
   ...rest
 }: LinearGradientProps) {
-  const idRef = useRef(`grad_${Math.random().toString(36).substring(2, 9)}`);
-  const gradientId = idRef.current;
+  const gradientId = useId();
 
   return (
     <View style={[styles.container, style]} pointerEvents={rest.pointerEvents || (children ? 'auto' : 'none')} {...rest}>

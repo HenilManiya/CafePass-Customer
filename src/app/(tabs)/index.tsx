@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/shared';
@@ -15,24 +15,15 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await fetchVisitedCafes();
-    setRefreshing(false);
-  };
-
-  useEffect(() => {
-    fetchVisitedCafes();
-  }, [session?.user?.id]);
-
-  const fetchVisitedCafes = async () => {
-    if (!session?.user) return;
-    console.log('[home] Fetching digital cards for user:', session.user.id);
+  const fetchVisitedCafes = useCallback(async () => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    console.log('[home] Fetching digital cards for user:', userId);
 
     const { data, error } = await supabase
       .from('digital_cards')
       .select('*, cafes(name, logo_url, image_url, max_punches, branch_name, location)')
-      .eq('customer_id', session.user.id)
+      .eq('customer_id', userId)
       .eq('is_completed', false);
 
     if (error) {
@@ -42,7 +33,20 @@ export default function Home() {
       if (data) setCards(data);
     }
     setLoading(false);
+  }, [session?.user?.id]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchVisitedCafes();
+    setRefreshing(false);
   };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchVisitedCafes();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchVisitedCafes]);
 
   const renderCard = ({ item, index }: { item: any; index: number }) => (
     <DigitalCard item={item} index={index} />

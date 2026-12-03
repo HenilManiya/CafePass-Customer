@@ -1,14 +1,13 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { ChevronLeft, Info, ExternalLink, Phone } from '@/components/Icon';
+import { Info, ExternalLink, Phone } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 
 export default function AboutScreen() {
-  const router = useRouter();
 
   const faqs = [
     { q: "How do I earn points?", a: "Scan your unique QR code at any participating cafe to earn a punch for every coffee purchased." },
@@ -20,13 +19,7 @@ export default function AboutScreen() {
     <View style={styles.container}>
       <LinearGradient colors={[Colors.dark.background, Colors.dark.hex_1c0f0a]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <ChevronLeft size={24} color={Colors.dark.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Help & Support</Text>
-          <View style={{ width: 24 }} />
-        </View>
+        <ScreenHeader title="Help & Support" />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} style={styles.contactCard}>
@@ -65,9 +58,6 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   safeArea: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20 },
-  backBtn: { padding: 8, marginLeft: -8 },
-  headerTitle: { fontSize: 20, fontFamily: Typography.serif, color: Colors.dark.text, fontWeight: 'bold' },
   content: { padding: 20 },
   contactCard: { backgroundColor: Colors.dark.hex_26140b, padding: 24, borderRadius: 24, alignItems: 'center', marginBottom: 32, borderWidth: 1, borderColor: Colors.dark.borderSubtle },
   contactTitle: { color: Colors.dark.text, fontSize: 18, fontWeight: 'bold', marginTop: 16, marginBottom: 8 },

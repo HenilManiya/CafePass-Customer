@@ -1,12 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, ViewStyle, StyleProp } from 'react-native';
 
-export function AnimatePresence({ children }: { children?: React.ReactNode }) {
+export function AnimatePresence({ children }: { children?: React.ReactNode; mode?: string }) {
   return <>{children}</>;
-}
-
-export function useAnimationState() {
-  return { current: null, transitionTo: () => {} };
 }
 
 interface AnimatedViewProps {
@@ -21,51 +17,58 @@ interface AnimatedViewProps {
 }
 
 export function AnimatedView({ from, animate, transition, style, children, pointerEvents, state }: AnimatedViewProps) {
-  const animatedValues = useRef<{ [key: string]: Animated.Value }>({}).current;
-
-  if (from) {
-    Object.keys(from).forEach(key => {
-      if (!animatedValues[key]) {
-        animatedValues[key] = new Animated.Value(from[key]);
-      }
-    });
-  }
+  const [animatedValues] = useState<{ [key: string]: Animated.Value }>(() => {
+    const initial: { [key: string]: Animated.Value } = {};
+    const targetAnimate = animate || (state && state.current);
+    if (from) {
+      Object.keys(from).forEach((key) => {
+        initial[key] = new Animated.Value(from[key]);
+      });
+    }
+    if (targetAnimate) {
+      Object.keys(targetAnimate).forEach((key) => {
+        if (!initial[key]) {
+          initial[key] = new Animated.Value(from ? from[key] : targetAnimate[key]);
+        }
+      });
+    }
+    return initial;
+  });
 
   useEffect(() => {
     const targetAnimate = animate || (state && state.current);
-    if (targetAnimate) {
-      const animations = Object.keys(targetAnimate).map(key => {
-        if (!animatedValues[key]) {
-          animatedValues[key] = new Animated.Value(from ? from[key] : targetAnimate[key]);
-        }
-        
-        const delay = transition?.delay || 0;
-        const type = transition?.type === 'spring' ? Animated.spring : Animated.timing;
-        
-        const config: any = {
-          toValue: targetAnimate[key],
-          useNativeDriver: false,
-          delay
-        };
+    if (!targetAnimate) return;
 
-        if (transition?.type === 'spring') {
-          config.damping = transition.damping || 10;
-          config.stiffness = transition.stiffness || 100;
-        } else {
-          config.duration = transition?.duration || 300;
-        }
+    const animations = Object.keys(targetAnimate)
+      .filter((key) => Boolean(animatedValues[key]))
+      .map((key) => {
 
-        return type(animatedValues[key], config);
-      });
+      const delay = transition?.delay || 0;
+      const type = transition?.type === 'spring' ? Animated.spring : Animated.timing;
 
-      Animated.parallel(animations).start();
-    }
-  }, [animate, transition, state]);
+      const config: any = {
+        toValue: targetAnimate[key],
+        useNativeDriver: key !== 'width' && key !== 'height',
+        delay,
+      };
+
+      if (transition?.type === 'spring') {
+        config.damping = transition.damping || 10;
+        config.stiffness = transition.stiffness || 100;
+      } else {
+        config.duration = transition?.duration || 300;
+      }
+
+      return type(animatedValues[key], config);
+    });
+
+    Animated.parallel(animations).start();
+  }, [animate, transition, state, animatedValues, from]);
 
   const animatedStyle: any = {};
   const transform: any[] = [];
 
-  Object.keys(animatedValues).forEach(key => {
+  Object.keys(animatedValues).forEach((key) => {
     if (key === 'translateX' || key === 'translateY' || key === 'scale' || key === 'rotate') {
       transform.push({ [key]: animatedValues[key] });
     } else {

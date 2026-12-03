@@ -1,29 +1,39 @@
-import { TouchableOpacity, Text, StyleSheet, TouchableOpacityProps } from 'react-native';
+import { ActivityIndicator, TouchableOpacity, Text, StyleSheet, TouchableOpacityProps } from 'react-native';
 import { ArrowRight } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 
 interface AuthButtonProps extends TouchableOpacityProps {
   title: string;
   loading?: boolean;
-  isLogin?: boolean;
+  loadingText?: string;
 }
 
-export function AuthButton({ title, loading = false, isLogin = true, style, ...props }: AuthButtonProps) {
+/**
+ * Shared primary CTA button for authentication screens.
+ */
+export function AuthButton({
+  title,
+  loading = false,
+  loadingText,
+  style,
+  ...props
+}: AuthButtonProps) {
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
       disabled={loading}
-      style={[
-        styles.primaryButton,
-        { height: isLogin ? 48 : 42, marginTop: 4 },
-        loading && styles.buttonDisabled,
-        style
-      ]}
+      style={[styles.primaryButton, loading && styles.buttonDisabled, style]}
       {...props}
     >
-      <Text style={[styles.primaryButtonText, { fontSize: isLogin ? 15 : 14 }]}>
-        {title}
-      </Text>
-      {!loading && <ArrowRight size={18} color={Colors.dark.text} />}
+      {loading && !loadingText ? (
+        <ActivityIndicator color={Colors.dark.dark} size="small" />
+      ) : (
+        <>
+          <Text style={styles.primaryButtonText}>
+            {loading ? loadingText : title}
+          </Text>
+          {!loading && <ArrowRight size={18} color={Colors.dark.dark} />}
+        </>
+      )}
     </TouchableOpacity>
   );
 }
@@ -31,25 +41,25 @@ export function AuthButton({ title, loading = false, isLogin = true, style, ...p
 const styles = StyleSheet.create({
   primaryButton: {
     backgroundColor: Colors.dark.primary,
-    borderRadius: 12,
+    minHeight: 48,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.dark.primaryBorder,
+    marginTop: 8,
+    gap: 8,
     shadowColor: Colors.dark.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
     elevation: 4,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   primaryButtonText: {
-    color: Colors.dark.text,
+    color: Colors.dark.dark,
     fontWeight: 'bold',
-    marginRight: 8,
-    letterSpacing: 0.5,
+    fontSize: 15,
   },
 });

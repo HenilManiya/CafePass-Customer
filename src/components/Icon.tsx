@@ -16,12 +16,16 @@ interface IconProps {
 
 const defaults = { size: 24, color: Colors.dark.background, strokeWidth: 2 };
 
-const icon = (content: (props: Required<Omit<IconProps, 'style'>>) => React.ReactNode) =>
-  ({ size = defaults.size, color = defaults.color, strokeWidth = defaults.strokeWidth, style }: IconProps) => (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={style}>
-      {content({ size, color, strokeWidth })}
-    </Svg>
-  );
+const icon = (content: (props: Required<Omit<IconProps, 'style'>>) => React.ReactNode) => {
+  function IconComponent({ size = defaults.size, color = defaults.color, strokeWidth = defaults.strokeWidth, style }: IconProps) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={style}>
+        {content({ size, color, strokeWidth })}
+      </Svg>
+    );
+  }
+  return IconComponent;
+};
 
 export const QrCode = icon(() => (
   <>
