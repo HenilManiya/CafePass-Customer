@@ -116,21 +116,27 @@ export async function fetchCustomerCards(customerId: string) {
         max_punches,
         branch_name,
         location,
+        stamp_mode,
+        calendar_duration_months,
         cafe_customers (
           customer_code
+        ),
+        calendar_stamps (
+          stamp_date
         )
       )
     `)
     .eq('customer_id', customerId)
     .eq('is_completed', false)
-    .eq('cafes.cafe_customers.customer_id', customerId);
+    .eq('cafes.cafe_customers.customer_id', customerId)
+    .eq('cafes.calendar_stamps.customer_id', customerId);
 
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
 /**
- * Fetches cafe details along with the customer's active punch card, available reward count, and per-cafe customer_code.
+ * Fetches cafe details along with the customer's active punch card, available reward count, and calendar stamps.
  */
 export async function fetchCafeDetailsWithCard(cafeId: string, customerId: string) {
   const { data: cafeData } = await supabase
@@ -139,7 +145,8 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
       *,
       digital_cards (*),
       rewards (id),
-      cafe_customers (customer_code)
+      cafe_customers (customer_code),
+      calendar_stamps (id, stamp_date)
     `)
     .eq('id', cafeId)
     .eq('digital_cards.customer_id', customerId)
@@ -147,6 +154,7 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
     .eq('rewards.customer_id', customerId)
     .eq('rewards.status', 'AVAILABLE')
     .eq('cafe_customers.customer_id', customerId)
+    .eq('calendar_stamps.customer_id', customerId)
     .maybeSingle();
 
   if (!cafeData) return null;
@@ -159,6 +167,7 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
   return {
     cafeDetails: cafeData,
     activeCard,
+    calendarStamps: cafeData.calendar_stamps ?? [],
     rewardsCount: cafeData.rewards?.length || 0,
   };
 }
@@ -170,7 +179,8 @@ export function subscribeToCustomerCafeUpdates(
   customerId: string,
   cafeId: string,
   onCardChange: (payload: any) => void,
-  onRewardChange: (payload: any) => void
+  onRewardChange: (payload: any) => void,
+  onCalendarStampChange?: (payload: any) => void
 ) {
   const channel = supabase
     .channel(`customer_channel_${customerId}_${cafeId}`)
@@ -193,6 +203,16 @@ export function subscribeToCustomerCafeUpdates(
         filter: `customer_id=eq.${customerId}`,
       },
       onRewardChange
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'calendar_stamps',
+        filter: `customer_id=eq.${customerId}`,
+      },
+      (payload) => onCalendarStampChange?.(payload)
     )
     .subscribe((status) => {
       console.log('[realtime] Subscription status:', status);

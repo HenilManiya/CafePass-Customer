@@ -12,9 +12,20 @@ interface DigitalCardProps {
 
 export function DigitalCard({ item, index }: DigitalCardProps) {
   const router = useRouter();
+  const isCalendarMode = item?.cafes?.stamp_mode === 'calendar';
+  const durationMonths = Math.max(1, Number(item?.cafes?.calendar_duration_months || 1));
+  const now = new Date();
+  const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const monthStampsCount = (item?.cafes?.calendar_stamps ?? []).filter((s: any) =>
+    typeof s?.stamp_date === 'string' && s.stamp_date.startsWith(currentMonthPrefix)
+  ).length;
+
   const punches = item?.punch_count || 0;
   const required = item?.cafes?.max_punches || 10;
-  const progress = Math.min(Math.max((punches / required) * 100, 0), 100);
+  const progress = isCalendarMode
+    ? Math.min(Math.max((monthStampsCount / daysInMonth) * 100, 0), 100)
+    : Math.min(Math.max((punches / required) * 100, 0), 100);
   const rewards = item?.rewards_available || 0;
   const displayCustomerId = item?.cafes?.cafe_customers?.[0]?.customer_code || null;
 
@@ -45,7 +56,11 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
 
               <View style={styles.badgesCol}>
                 <View style={styles.punchesBadge}>
-                  <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+                  {isCalendarMode ? (
+                    <Text style={styles.punchesText}>{monthStampsCount}<Text style={styles.punchesRequired}>d</Text></Text>
+                  ) : (
+                    <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+                  )}
                 </View>
                 {displayCustomerId && (
                   <Text style={styles.memberIdText}>{displayCustomerId}</Text>
@@ -61,13 +76,17 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
 
             <View style={styles.progressContainer}>
               <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>Rewards Progress</Text>
+                <Text style={styles.progressLabel}>
+                  {isCalendarMode ? `${durationMonths}M Calendar` : 'Rewards Progress'}
+                </Text>
                 <Text 
                   style={styles.progressStatusText}
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
-                  {required - punches <= 0 ? 'Free drink ready!' : `${required - punches} more for a free drink`}
+                  {isCalendarMode
+                    ? `${monthStampsCount} of ${daysInMonth} days this month`
+                    : required - punches <= 0 ? 'Free drink ready!' : `${required - punches} more for a free drink`}
                 </Text>
               </View>
               

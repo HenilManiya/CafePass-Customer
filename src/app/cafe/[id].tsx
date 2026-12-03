@@ -15,7 +15,9 @@ import { CafeHeader } from '@/components/CafeHeader';
 import { CafePassLogo } from '@/components/CafePassLogo';
 import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
 import { PunchCard } from '@/components/cards/PunchCard';
+import { CalendarStampCard, CalendarStamp } from '@/components/cards/CalendarStampCard';
 import { QRModal } from '@/components/modals/QRModal';
+import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
@@ -29,15 +31,23 @@ export default function CafeCardScreen() {
   const [card, setCard] = useState<any>(null);
   const [cafeDetails, setCafeDetails] = useState<any>(null);
   const [rewardsAvailable, setRewardsAvailable] = useState(0);
+  const [calendarStamps, setCalendarStamps] = useState<CalendarStamp[]>([]);
   const [showConfetti, setShowConfetti] = useState(false);
   const [isQRModalVisible, setIsQRModalVisible] = useState(false);
+  const [dialog, setDialog] = useState<DialogState>(defaultDialogState);
   const [animatingPunch, setAnimatingPunch] = useState<{ active: boolean, targetPunches: number } | null>(null);
+  const [animatingCalendarStamp, setAnimatingCalendarStamp] = useState<{ active: boolean; stampDate: string; stamp: CalendarStamp } | null>(null);
 
   const animatingRef = useRef(false);
+  const calendarAnimatingRef = useRef(false);
 
   const punchCardContainerRef = useRef<View>(null);
   const slotRefs = useRef<Record<number, View | null>>({});
   const [slotCoordinates, setSlotCoordinates] = useState<Record<number, { x: number; y: number }>>({});
+
+  const calendarContainerRef = useRef<View>(null);
+  const dayCellRefs = useRef<Record<string, View | null>>({});
+  const [dayCoordinates, setDayCoordinates] = useState<Record<string, { x: number; y: number }>>({});
 
   const measureSlotLayout = (
     index: number,
@@ -68,6 +78,32 @@ export default function CafeCardScreen() {
     measureSlotLayout(index);
   };
 
+  const measureDayCellLayout = (dateKey: string, onDone?: () => void) => {
+    const cellEl = dayCellRefs.current[dateKey] as any;
+    const containerEl = calendarContainerRef.current;
+    if (cellEl && containerEl && typeof cellEl.measureLayout === 'function') {
+      cellEl.measureLayout(
+        containerEl,
+        (left: number, top: number, width: number, height: number) => {
+          setDayCoordinates((prev) => ({
+            ...prev,
+            [dateKey]: { x: left + width / 2, y: top + height / 2 },
+          }));
+          onDone?.();
+        },
+        () => {
+          onDone?.();
+        }
+      );
+    } else {
+      onDone?.();
+    }
+  };
+
+  const measureDayCell = (dateKey: string) => {
+    measureDayCellLayout(dateKey);
+  };
+
   const cardRef = useRef<any>(null);
   useEffect(() => {
     cardRef.current = card;
@@ -93,6 +129,7 @@ export default function CafeCardScreen() {
       }
 
       setRewardsAvailable(result.rewardsCount);
+      setCalendarStamps(result.calendarStamps);
     }
   }, [id, userId]);
 
@@ -104,7 +141,22 @@ export default function CafeCardScreen() {
   }, [fetchCardDetails]);
 
 
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const isTodayAlreadyStamped =
+    cafeDetails?.stamp_mode === 'calendar' &&
+    calendarStamps.some((s) => s.stamp_date?.slice(0, 10) === todayKey);
+
   const handleOpenQR = () => {
+    if (isTodayAlreadyStamped) {
+      setDialog({
+        visible: true,
+        type: 'info',
+        title: "Today's Stamp Collected",
+        message: "You have already collected today's calendar stamp for this cafe. Please come back tomorrow!",
+      });
+      return;
+    }
     setIsQRModalVisible(true);
   };
 
@@ -186,6 +238,21 @@ export default function CafeCardScreen() {
           }
           setIsQRModalVisible(false);
         }
+      },
+      (payload: any) => {
+        const { eventType, new: newRec, old: oldRec } = payload;
+        if ((eventType === 'INSERT' || eventType === 'UPDATE') && newRec?.cafe_id === id && newRec?.stamp_date) {
+          const dateKey = String(newRec.stamp_date).slice(0, 10);
+          if (!calendarAnimatingRef.current) {
+            calendarAnimatingRef.current = true;
+            measureDayCellLayout(dateKey, () => {
+              setAnimatingCalendarStamp({ active: true, stampDate: dateKey, stamp: newRec });
+              setIsQRModalVisible(false);
+            });
+          }
+        } else if (eventType === 'DELETE' && oldRec?.id) {
+          setCalendarStamps((prev) => prev.filter((s) => s.id !== oldRec.id));
+        }
       }
     );
   }, [id, userId, maxPunches]);
@@ -209,6 +276,22 @@ export default function CafeCardScreen() {
     if (isCompleted) {
       setShowConfetti(true);
     }
+  };
+
+  const handleCalendarStampHit = () => {
+    if (animatingCalendarStamp?.stamp) {
+      const incoming = animatingCalendarStamp.stamp;
+      setCalendarStamps((prev) =>
+        prev.some((s) => s.stamp_date?.slice(0, 10) === incoming.stamp_date?.slice(0, 10))
+          ? prev
+          : [...prev, incoming]
+      );
+    }
+  };
+
+  const handleCalendarAnimationComplete = () => {
+    calendarAnimatingRef.current = false;
+    setAnimatingCalendarStamp(null);
   };
 
   return (
@@ -264,27 +347,46 @@ export default function CafeCardScreen() {
             )}
 
             {(card || cafeDetails) && (
-              <PunchCard
-                punchCardContainerRef={punchCardContainerRef}
-                cafeDetails={cafeDetails}
-                card={card}
-                rewardsAvailable={rewardsAvailable}
-                slotRefs={slotRefs}
-                measureSlot={measureSlot}
-                animatingPunch={animatingPunch}
-                slotCoordinates={slotCoordinates}
-                handleStampHit={handleStampHit}
-                handleAnimationComplete={handleAnimationComplete}
-              />
+              cafeDetails?.stamp_mode === 'calendar' ? (
+                <CalendarStampCard
+                  calendarContainerRef={calendarContainerRef}
+                  cafeDetails={cafeDetails}
+                  card={card}
+                  calendarStamps={calendarStamps}
+                  rewardsAvailable={rewardsAvailable}
+                  dayCellRefs={dayCellRefs}
+                  measureDayCell={measureDayCell}
+                  dayCoordinates={dayCoordinates}
+                  animatingCalendarStamp={animatingCalendarStamp}
+                  handleStampHit={handleCalendarStampHit}
+                  handleAnimationComplete={handleCalendarAnimationComplete}
+                />
+              ) : (
+                <PunchCard
+                  punchCardContainerRef={punchCardContainerRef}
+                  cafeDetails={cafeDetails}
+                  card={card}
+                  rewardsAvailable={rewardsAvailable}
+                  slotRefs={slotRefs}
+                  measureSlot={measureSlot}
+                  animatingPunch={animatingPunch}
+                  slotCoordinates={slotCoordinates}
+                  handleStampHit={handleStampHit}
+                  handleAnimationComplete={handleAnimationComplete}
+                />
+              )
             )}
 
             <TouchableOpacity
               onPress={handleOpenQR}
-              style={styles.showQRButton}
+              style={[styles.showQRButton, isTodayAlreadyStamped && styles.showQRButtonDisabled]}
+              accessibilityState={{ disabled: isTodayAlreadyStamped }}
             >
               <View style={styles.showQRInner}>
-                <QrCode size={18} color="white" />
-                <Text style={styles.showQRText}>Show QR to Scan</Text>
+                <QrCode size={18} color={isTodayAlreadyStamped ? Colors.dark.muted : 'white'} />
+                <Text style={[styles.showQRText, isTodayAlreadyStamped && styles.showQRTextDisabled]}>
+                  {isTodayAlreadyStamped ? "Today's Stamp Collected" : 'Show QR to Scan'}
+                </Text>
               </View>
             </TouchableOpacity>
 
@@ -324,6 +426,7 @@ export default function CafeCardScreen() {
           cafeLogo={cafeDetails?.logo_url}
         />
         <ConfettiBurst visible={showConfetti} />
+        <DialogModal dialog={dialog} setDialog={setDialog} />
       </SafeAreaView>
     </View>
   );
@@ -395,12 +498,17 @@ const styles = StyleSheet.create({
   },
 
   showQRButton: {
-    marginTop: 24,
+    marginTop: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.dark.badge,
     overflow: 'hidden',
     backgroundColor: Colors.dark.badge,
+  },
+  showQRButtonDisabled: {
+    opacity: 0.48,
+    borderColor: Colors.dark.borderSubtle,
+    backgroundColor: Colors.dark.shadowLight,
   },
   showQRInner: {
     paddingVertical: 8,
@@ -415,13 +523,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginLeft: 8,
   },
+  showQRTextDisabled: {
+    color: Colors.dark.muted,
+  },
   actionLinksRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 16,
-    marginTop: 40,
+    marginTop: 16,
   },
   actionLinkBtn: {
     width: 56,
