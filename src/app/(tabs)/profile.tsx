@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/context/AuthContext';
-import { supabase } from '@/shared';
+import { fetchProfileStats } from '@/services/cafePassApi';
 import { LinearGradient } from '@/components/LinearGradient';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { HomeHeader } from '@/components/ui/HomeHeader';
@@ -21,27 +21,19 @@ export default function Profile() {
   const [stats, setStats] = useState({ coffees: 0, rewards: 0, pending: 0, used: 0 });
 
   useEffect(() => {
-    if (!session?.user?.id) return;
-    
-    const fetchStats = async () => {
-      const [cardsRes, rewardsRes] = await Promise.all([
-        supabase.from('digital_cards').select('punch_count').eq('customer_id', session.user.id),
-        supabase.from('rewards').select('status').eq('customer_id', session.user.id)
-      ]);
-      
-      let totalPunches = 0;
-      cardsRes.data?.forEach(card => {
-        totalPunches += (card.punch_count || 0);
-      });
-      
-      const totalRewards = rewardsRes.data?.length || 0;
-      const availableRewards = rewardsRes.data?.filter(r => r.status === 'AVAILABLE').length || 0;
-      const usedRewards = rewardsRes.data?.filter(r => r.status === 'USED' || r.status === 'REDEEMED').length || 0;
-      
-      setStats({ coffees: totalPunches, rewards: totalRewards, pending: availableRewards, used: usedRewards });
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    let cancelled = false;
+    fetchProfileStats(userId)
+      .then((nextStats) => {
+        if (!cancelled) setStats(nextStats);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
     };
-    
-    fetchStats();
   }, [session?.user?.id]);
 
   const menuItems = [

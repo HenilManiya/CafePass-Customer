@@ -1,0 +1,306 @@
+import { supabase } from '@/shared';
+
+export interface HistoryItem {
+  id: string;
+  cafeId?: string;
+  cafeName: string;
+  branchName: string;
+  location?: string;
+  date: Date;
+  type: string;
+  amount: string;
+  isReward: boolean;
+}
+
+export interface ProfileStats {
+  coffees: number;
+  rewards: number;
+  pending: number;
+  used: number;
+}
+
+export async function getCurrentSession() {
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+}
+
+export function onAuthSessionChange(callback: (event: string, session: any) => void) {
+  const { data: { subscription } } = supabase.auth.onAuthStateChange(callback);
+  return () => subscription.unsubscribe();
+}
+
+export async function signOutSession() {
+  await supabase.auth.signOut();
+}
+
+export async function fetchCustomerProfile(userId: string) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) return null;
+  return data;
+}
+
+export async function loginCustomer(email: string, password: string) {
+  const { data: res, error } = await supabase.functions.invoke('auth', {
+    body: { action: 'login', email, password, appType: 'customer' },
+  });
+  if (error) throw error;
+  if (res?.error) throw new Error(res.error);
+
+  const session = res?.data?.session ?? null;
+  if (session) {
+    await supabase.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+  }
+  return session;
+}
+
+export async function registerCustomer(params: {
+  email: string;
+  password: string;
+  fullName: string;
+  phone: string;
+}) {
+  const { email, password, fullName, phone } = params;
+  const { data: res, error } = await supabase.functions.invoke('auth', {
+    body: {
+      action: 'register',
+      email,
+      password,
+      metadata: { full_name: fullName, phone },
+    },
+  });
+  if (error) throw error;
+  if (res?.error) throw new Error(res.error);
+
+  if (res?.data?.session) {
+    await supabase.auth.setSession({
+      access_token: res.data.session.access_token,
+      refresh_token: res.data.session.refresh_token,
+    });
+    return res.data.session;
+  }
+
+  if (res?.data?.user) {
+    const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (loginError) throw loginError;
+    return loginData?.session ?? null;
+  }
+
+  return null;
+}
+
+/**
+ * Fetches active (incomplete) digital punch cards for the customer.
+ */
+export async function fetchCustomerCards(customerId: string) {
+  const { data, error } = await supabase
+    .from('digital_cards')
+    .select('*, cafes(name, logo_url, image_url, max_punches, branch_name, location)')
+    .eq('customer_id', customerId)
+    .eq('is_completed', false);
+
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * Fetches cafe details along with the customer's active punch card and available reward count.
+ */
+export async function fetchCafeDetailsWithCard(cafeId: string, customerId: string) {
+  const { data: cafeData } = await supabase
+    .from('cafes')
+    .select(`
+      *,
+      digital_cards (*),
+      rewards (id)
+    `)
+    .eq('id', cafeId)
+    .eq('digital_cards.customer_id', customerId)
+    .eq('digital_cards.is_completed', false)
+    .eq('rewards.customer_id', customerId)
+    .eq('rewards.status', 'AVAILABLE')
+    .maybeSingle();
+
+  if (!cafeData) return null;
+
+  const activeCard = cafeData.digital_cards?.[0] || null;
+  if (activeCard) {
+    activeCard.cafes = { max_punches: cafeData.max_punches };
+  }
+
+  return {
+    cafeDetails: cafeData,
+    activeCard,
+    rewardsCount: cafeData.rewards?.length || 0,
+  };
+}
+
+/**
+ * Subscribes to realtime digital_cards and rewards updates for a customer at a cafe.
+ */
+export function subscribeToCustomerCafeUpdates(
+  customerId: string,
+  cafeId: string,
+  onCardChange: (newRecord: any) => void,
+  onRewardChange: (payload: any) => void
+) {
+  const channel = supabase
+    .channel(`customer_channel_${customerId}_${cafeId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'digital_cards',
+        filter: `customer_id=eq.${customerId}`,
+      },
+      (payload) => onCardChange(payload.new)
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'rewards',
+        filter: `customer_id=eq.${customerId}`,
+      },
+      onRewardChange
+    )
+    .subscribe((status) => {
+      console.log('[realtime] Subscription status:', status);
+    });
+
+  return () => {
+    console.log('[realtime] Unsubscribing channel...');
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Fetches summary punch and reward statistics for the customer profile screen.
+ */
+export async function fetchProfileStats(customerId: string): Promise<ProfileStats> {
+  const [cardsRes, rewardsRes] = await Promise.all([
+    supabase.from('digital_cards').select('punch_count').eq('customer_id', customerId),
+    supabase.from('rewards').select('status').eq('customer_id', customerId),
+  ]);
+
+  let coffees = 0;
+  cardsRes.data?.forEach((card: any) => {
+    coffees += card.punch_count || 0;
+  });
+
+  const rewards = rewardsRes.data?.length || 0;
+  const pending = rewardsRes.data?.filter((r: any) => r.status === 'AVAILABLE').length || 0;
+  const used =
+    rewardsRes.data?.filter((r: any) => r.status === 'USED' || r.status === 'REDEEMED').length || 0;
+
+  return { coffees, rewards, pending, used };
+}
+
+/**
+ * Fetches all rewards for the customer, with fallback ordering if created_at is absent.
+ */
+export async function fetchCustomerRewards(customerId: string) {
+  const { data, error } = await supabase
+    .from('rewards')
+    .select('*, cafes(name, logo_url)')
+    .eq('customer_id', customerId)
+    .order('created_at', { ascending: false });
+
+  if (!error) return data ?? [];
+
+  const { data: fallbackData, error: fallbackError } = await supabase
+    .from('rewards')
+    .select('*, cafes(name, logo_url)')
+    .eq('customer_id', customerId);
+
+  if (fallbackError) throw new Error(fallbackError.message);
+  return fallbackData ?? [];
+}
+
+/**
+ * Builds chronological punch and reward activity history for the customer.
+ */
+export async function fetchCustomerHistory(customerId: string): Promise<HistoryItem[]> {
+  const [cardsRes, rewardsRes] = await Promise.all([
+    supabase.from('digital_cards').select('*, cafes(name, branch_name, location)').eq('customer_id', customerId),
+    supabase.from('rewards').select('*, cafes(name, branch_name, location)').eq('customer_id', customerId),
+  ]);
+
+  const items: HistoryItem[] = [];
+
+  cardsRes.data?.forEach((card: any) => {
+    const punchCount = card.punch_count || 0;
+    const baseDate = new Date(card.updated_at || Date.now());
+
+    for (let i = 0; i < punchCount; i++) {
+      items.push({
+        id: `punch_${card.id}_${i}`,
+        cafeId: card.cafe_id,
+        cafeName: card.cafes?.name || 'Cafe',
+        branchName: card.cafes?.branch_name || 'Main Branch',
+        location: card.cafes?.location,
+        date: new Date(baseDate.getTime() - i * 1000),
+        type: 'Scanned for Punch',
+        amount: '+1 Punch',
+        isReward: false,
+      });
+    }
+  });
+
+  rewardsRes.data?.forEach((reward: any) => {
+    const createdDate = new Date(reward.created_at || reward.updated_at || Date.now());
+    items.push({
+      id: `reward_earned_${reward.id}`,
+      cafeId: reward.cafe_id,
+      cafeName: reward.cafes?.name || 'Cafe',
+      branchName: reward.cafes?.branch_name || 'Main Branch',
+      location: reward.cafes?.location,
+      date: createdDate,
+      type: 'Earned Free Beverage',
+      amount: 'Reward',
+      isReward: true,
+    });
+
+    if (reward.status !== 'AVAILABLE') {
+      items.push({
+        id: `reward_used_${reward.id}`,
+        cafeId: reward.cafe_id,
+        cafeName: reward.cafes?.name || 'Cafe',
+        branchName: reward.cafes?.branch_name || 'Main Branch',
+        location: reward.cafes?.location,
+        date: new Date(reward.updated_at || Date.now()),
+        type: 'Redeemed Free Beverage',
+        amount: 'Used',
+        isReward: true,
+      });
+    }
+  });
+
+  items.sort((a, b) => b.date.getTime() - a.date.getTime());
+  return items;
+}
+
+/**
+ * Generates a fresh customer QR token for a given cafe.
+ */
+export async function refreshQrToken(cafeId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('refresh-qr', {
+    body: { cafe_id: cafeId },
+  });
+
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data.token;
+}

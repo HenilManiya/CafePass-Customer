@@ -5,7 +5,7 @@ import { X, RefreshCw } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
-import { supabase } from '@/shared';
+import { refreshQrToken } from '@/services/cafePassApi';
 
 const { width } = Dimensions.get('window');
 
@@ -37,14 +37,8 @@ export function QRModal({
     setError(null);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('refresh-qr', {
-        body: { cafe_id: id },
-      });
-
-      if (fnError) throw fnError;
-      if (data?.error) throw new Error(data.error);
-
-      setQrToken(data.token);
+      const token = await refreshQrToken(id);
+      setQrToken(token);
     } catch (e: any) {
       setError(e.message || 'Failed to generate QR. Please try again.');
     } finally {

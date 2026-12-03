@@ -1,27 +1,12 @@
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  useWindowDimensions,
-  StyleSheet,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { supabase } from '@/shared';
+import { loginCustomer, registerCustomer } from '@/services/cafePassApi';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { AuthLayout } from '@/components/ui/AuthLayout';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Input, PasswordInput } from '@/components/ui/Input';
-
-import { CafePassLogo } from '@/components/CafePassLogo';
 import { useAuth } from '@/context/AuthContext';
-import { LinearGradient } from '@/components/LinearGradient';
-
-import { Colors } from '@/constants/Colors';
-import { Typography } from '@/constants/Typography';
 
 export default function Login() {
   const router = useRouter();
@@ -29,8 +14,6 @@ export default function Login() {
   
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-
-  const { height } = useWindowDimensions();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,60 +48,13 @@ export default function Login() {
     console.log(`[cafe-login] handleAuth called â€” action: ${isLogin ? 'login' : 'register'}, email: ${email}`);
 
     try {
-      if (isLogin) {
-        console.log('[cafe-login] Invoking auth edge function (login)...');
-        const { data: res, error } = await supabase.functions.invoke('auth', {
-          body: { action: 'login', email, password, appType: 'customer' }
-        });
-        console.log('[customer-login] login response:', JSON.stringify({ error, resError: res?.error, hasSession: !!res?.data?.session }));
-        if (error) throw error;
-        if (res?.error) throw new Error(res.error);
-        if (res?.data?.session) {
-          console.log('[cafe-login] Session received, setting session...');
-          await supabase.auth.setSession({
-            access_token: res.data.session.access_token,
-            refresh_token: res.data.session.refresh_token
-          });
-          setSession(res.data.session);
-          router.replace('/');
-          console.log('[cafe-login] âœ… Login successful');
-        }
-      } else {
-        const registerBody = {
-          action: 'register',
-          email,
-          password,
-          metadata: {
-            full_name: fullName,
-            phone: phone,
-          }
-        };
-        console.log('[customer-login] Invoking auth edge function (register)...', JSON.stringify({ action: 'register', email }));
-        const { data: res, error } = await supabase.functions.invoke('auth', {
-          body: registerBody
-        });
-        console.log('[customer-login] register response:', JSON.stringify({ error, resError: res?.error, hasSession: !!res?.data?.session, hasUser: !!res?.data?.user }));
-          if (error) throw error;
-          if (res?.error) throw new Error(res.error);
-          if (res?.data?.session) {
-            console.log('[cafe-login] Session received, setting session...');
-            await supabase.auth.setSession({
-              access_token: res.data.session.access_token,
-              refresh_token: res.data.session.refresh_token
-            });
-            setSession(res.data.session);
-            router.replace('/');
-            console.log('[cafe-login] âœ… Register + login successful');
-          } else if (res?.data?.user) {
-            console.log('[cafe-login] No session (email confirmation ON), attempting auto-login...');
-            const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-            if (loginError) throw loginError;
-            if (loginData?.session) {
-              setSession(loginData.session);
-              router.replace('/');
-            }
-            console.log('[cafe-login] âœ… Auto-login successful');
-          }
+      const nextSession = isLogin
+        ? await loginCustomer(email, password)
+        : await registerCustomer({ email, password, fullName, phone });
+
+      if (nextSession) {
+        setSession(nextSession);
+        router.replace('/');
       }
     } catch (error: any) {
       console.error('[cafe-login] âŒ Error:', error.message);
@@ -135,45 +71,15 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'android' ? 30 : 0}
-      style={styles.keyboardContainer}
+    <AuthLayout
+      title="CafePass"
+      subtitle="Your digital coffee companion"
+      serverError={serverError}
+      footerPrompt={isLogin ? "Don't have an account? " : 'Already registered? '}
+      footerActionLabel={isLogin ? 'Sign Up' : 'Log In'}
+      onFooterPress={resetForm}
     >
-      <LinearGradient
-        colors={[Colors.dark.background, Colors.dark.hex_2e1911]}
-        style={StyleSheet.absoluteFill}
-      />
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-      >
-        <MotiView
-          from={{ opacity: 0, translateY: -20 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          style={styles.headerContainer}
-        >
-          <View style={styles.logoWrapper}>
-            <CafePassLogo size={Math.min(height * 0.1, 74)} />
-          </View>
-          <Text style={[styles.appName, { fontSize: 26 }]}>
-            CafePass
-          </Text>
-          <Text style={styles.appSubtitle}>
-            Your digital coffee companion
-          </Text>
-        </MotiView>
-
-        <MotiView
-          from={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          style={styles.card}
-        >
-          <ErrorAlert error={serverError} />
-
-          {!isLogin && (
+      {!isLogin && (
             <MotiView
               from={{ opacity: 0, translateY: -10 }}
               animate={{ opacity: 1, translateY: 0 }}
@@ -225,93 +131,12 @@ export default function Login() {
             loadingText="Processing..."
             onPress={handleAuth}
           />
-        </MotiView>
-
-        <MotiView
-          from={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 300 }}
-          style={styles.footer}
-        >
-          <TouchableOpacity onPress={resetForm} style={styles.switchButton}>
-            <Text style={styles.switchText}>
-              {isLogin ? "Don't have an account? " : "Already registered? "}
-              <Text style={styles.switchHighlight}>{isLogin ? "Sign Up" : "Log In"}</Text>
-            </Text>
-          </TouchableOpacity>
-        </MotiView>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardContainer: {
-    flex: 1,
-    backgroundColor: Colors.dark.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 24,
-    paddingHorizontal: 16,
-  },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  logoWrapper: {
-    marginBottom: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  appName: {
-    fontFamily: Typography.serif,
-    color: Colors.dark.text,
-    letterSpacing: -0.5,
-    fontWeight: 'bold',
-  },
-  primaryText: {
-    color: Colors.dark.primary,
-  },
-  appSubtitle: {
-    color: Colors.dark.textSecondary,
-    letterSpacing: 0.3,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  card: {
-    backgroundColor: Colors.dark.hex_26140b,
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    borderWidth: 1,
-    borderColor: Colors.dark.borderSubtle,
-    width: '100%',
-    maxWidth: 400,
-    shadowColor: Colors.dark.background,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
-  },
   fieldGroup: {
     marginBottom: 0,
-  },
-  footer: {
-    alignItems: 'center',
-    marginTop: 18,
-  },
-  switchButton: {
-    padding: 8,
-  },
-  switchText: {
-    color: Colors.dark.muted,
-    fontSize: 13,
-  },
-  switchHighlight: {
-    color: Colors.dark.primary,
-    fontWeight: 'bold',
   },
 });

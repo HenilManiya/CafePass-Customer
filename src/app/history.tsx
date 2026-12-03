@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Clock, MapPin } from '@/components/Icon';
@@ -7,20 +7,9 @@ import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusState } from '@/components/ui/StatusState';
 import { useAuthStore } from '@/context/AuthContext';
-import { supabase } from '@/shared';
-
-interface HistoryItem {
-  id: string;
-  cafeId?: string;
-  cafeName: string;
-  branchName: string;
-  location?: string;
-  date: Date;
-  type: string;
-  amount: string;
-  isReward: boolean;
-}
+import { fetchCustomerHistory, type HistoryItem } from '@/services/cafePassApi';
 
 const HistoryRow = memo(function HistoryRow({
   item,
@@ -86,70 +75,9 @@ export default function HistoryScreen() {
     let cancelled = false;
     async function loadHistory() {
       try {
-        const [cardsRes, rewardsRes] = await Promise.all([
-          supabase.from('digital_cards').select('*, cafes(name, branch_name, location)').eq('customer_id', userId),
-          supabase.from('rewards').select('*, cafes(name, branch_name, location)').eq('customer_id', userId)
-        ]);
-
-      let generatedHistory: any[] = [];
-
-      // Generate history items for each punch
-      cardsRes.data?.forEach((card: any) => {
-          const punchCount = card.punch_count || 0;
-          const baseDate = new Date(card.updated_at || Date.now());
-          
-          for (let i = 0; i < punchCount; i++) {
-              // Space out the punches by just 1 second so they sort correctly, but don't invent dates in the past!
-              const punchDate = new Date(baseDate.getTime() - (i * 1000));
-              generatedHistory.push({
-                 id: `punch_${card.id}_${i}`,
-                 cafeId: card.cafe_id,
-                 cafeName: card.cafes?.name || 'Cafe',
-                 branchName: card.cafes?.branch_name || 'Main Branch',
-                 location: card.cafes?.location,
-                 date: punchDate,
-                 type: 'Scanned for Punch',
-                 amount: '+1 Punch',
-                 isReward: false
-              });
-          }
-      });
-
-      // Generate history items for rewards
-      rewardsRes.data?.forEach((reward: any) => {
-          const createdDate = new Date(reward.created_at || reward.updated_at || Date.now());
-          generatedHistory.push({
-             id: `reward_earned_${reward.id}`,
-             cafeId: reward.cafe_id,
-             cafeName: reward.cafes?.name || 'Cafe',
-             branchName: reward.cafes?.branch_name || 'Main Branch',
-             location: reward.cafes?.location,
-             date: createdDate,
-             type: 'Earned Free Beverage',
-             amount: 'Reward',
-             isReward: true
-          });
-
-          if (reward.status !== 'AVAILABLE') {
-              const updatedDate = new Date(reward.updated_at || Date.now());
-              generatedHistory.push({
-                 id: `reward_used_${reward.id}`,
-                 cafeId: reward.cafe_id,
-                 cafeName: reward.cafes?.name || 'Cafe',
-                 branchName: reward.cafes?.branch_name || 'Main Branch',
-                 location: reward.cafes?.location,
-                 date: updatedDate,
-                 type: 'Redeemed Free Beverage',
-                 amount: 'Used',
-                 isReward: true
-              });
-          }
-      });
-      
-        // Sort history descending by date
-        generatedHistory.sort((a, b) => b.date.getTime() - a.date.getTime());
+        const items = await fetchCustomerHistory(userId!);
         if (!cancelled) {
-          setHistory(generatedHistory);
+          setHistory(items);
         }
       } catch (err) {
         console.error('Error fetching history', err);
@@ -190,15 +118,13 @@ export default function HistoryScreen() {
         <ScreenHeader title="Punch History" />
 
         {loading ? (
-          <View style={styles.centerContent}>
-            <ActivityIndicator size="large" color={Colors.dark.primary} />
-          </View>
+          <StatusState loading />
         ) : history.length === 0 ? (
-          <View style={styles.centerContent}>
-            <Clock size={48} color={Colors.dark.primaryMuted} />
-            <Text style={styles.emptyText}>No activity found.</Text>
-            <Text style={styles.emptySubtext}>Your recent visits and punch activity will appear here.</Text>
-          </View>
+          <StatusState
+            icon={<Clock size={48} color={Colors.dark.primaryMuted} />}
+            title="No activity found."
+            subtitle="Your recent visits and punch activity will appear here."
+          />
         ) : (
           <FlatList
             data={history}
@@ -221,9 +147,6 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   safeArea: { flex: 1 },
-  centerContent: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  emptyText: { color: Colors.dark.text, fontSize: 18, marginTop: 16, fontFamily: Typography.serif, fontWeight: 'bold' },
-  emptySubtext: { color: Colors.dark.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center' },
   listContent: { padding: 20 },
   historyRow: { flexDirection: 'row', minHeight: 90 },
   dateCol: { width: 50, alignItems: 'center', paddingTop: 4 },

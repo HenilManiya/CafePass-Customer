@@ -1,15 +1,16 @@
 import { useState, useCallback, useEffect, memo } from 'react';
 import { Image } from 'expo-image';
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heart, Coffee } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useAuthStore } from '@/context/AuthContext';
-import { supabase } from '@/shared';
+import { fetchCustomerRewards } from '@/services/cafePassApi';
 import { QRModal } from '@/components/modals/QRModal';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusState } from '@/components/ui/StatusState';
 
 const RewardCard = memo(function RewardCard({
   item,
@@ -81,23 +82,9 @@ export default function RewardsScreen() {
     let cancelled = false;
     async function loadRewards() {
       try {
-        const { data, error } = await supabase
-          .from('rewards')
-          .select('*, cafes(name, logo_url)')
-          .eq('customer_id', userId)
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          // Fallback if created_at doesn't exist
-          const { data: fallbackData } = await supabase
-            .from('rewards')
-            .select('*, cafes(name, logo_url)')
-            .eq('customer_id', userId);
-          if (!cancelled) {
-            setRewards(fallbackData || []);
-          }
-        } else if (!cancelled) {
-          setRewards(data || []);
+        const data = await fetchCustomerRewards(userId!);
+        if (!cancelled) {
+          setRewards(data);
         }
       } catch (err) {
         console.error('Error fetching rewards', err);
@@ -134,15 +121,13 @@ export default function RewardsScreen() {
         <ScreenHeader title="My Rewards" />
 
         {loading ? (
-          <View style={styles.centerContent}>
-            <ActivityIndicator size="large" color={Colors.dark.primary} />
-          </View>
+          <StatusState loading />
         ) : rewards.length === 0 ? (
-          <View style={styles.centerContent}>
-            <Heart size={48} color={Colors.dark.primaryMuted} />
-            <Text style={styles.emptyText}>You have no rewards yet.</Text>
-            <Text style={styles.emptySubtext}>Complete a punch card to earn rewards!</Text>
-          </View>
+          <StatusState
+            icon={<Heart size={48} color={Colors.dark.primaryMuted} />}
+            title="You have no rewards yet."
+            subtitle="Complete a punch card to earn rewards!"
+          />
         ) : (
           <FlatList
             data={rewards}
@@ -171,9 +156,6 @@ export default function RewardsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   safeArea: { flex: 1 },
-  centerContent: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  emptyText: { color: Colors.dark.text, fontSize: 18, marginTop: 16, fontFamily: Typography.serif, fontWeight: 'bold' },
-  emptySubtext: { color: Colors.dark.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center' },
   listContent: { padding: 20 },
   rewardCardContainer: { borderRadius: 12, marginBottom: 12, overflow: 'hidden', elevation: 8, shadowColor: Colors.dark.shadowMedium, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, backgroundColor: Colors.dark.hex_f5d0a9 },
   rewardCardGradientWrapper: { flex: 1, backgroundColor: Colors.dark.hex_f5d0a9 },

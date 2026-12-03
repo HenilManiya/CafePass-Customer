@@ -5,7 +5,10 @@ import { LinearGradient } from '@/components/LinearGradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/context/AuthContext';
-import { supabase } from '@/shared';
+import {
+  fetchCafeDetailsWithCard,
+  subscribeToCustomerCafeUpdates,
+} from '@/services/cafePassApi';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { ChevronLeft, QrCode, MapPin, Camera, Phone } from '@/components/Icon';
 import { CafeHeader } from '@/components/CafeHeader';
@@ -70,47 +73,28 @@ export default function CafeCardScreen() {
     cardRef.current = card;
   }, [card]);
 
+  const userId = session?.user?.id;
+
   const fetchCardDetails = useCallback(async () => {
-    if (!session || !id) return;
+    if (!userId || !id) return;
 
-    // Perform a single query to fetch cafe details, along with the user's active card and available rewards
-    const { data: cafeData } = await supabase
-      .from('cafes')
-      .select(`
-        *,
-        digital_cards (*),
-        rewards (id)
-      `)
-      .eq('id', id)
-      .eq('digital_cards.customer_id', session.user.id)
-      .eq('digital_cards.is_completed', false)
-      .eq('rewards.customer_id', session.user.id)
-      .eq('rewards.status', 'AVAILABLE')
-      .maybeSingle();
+    const result = await fetchCafeDetailsWithCard(id, userId);
+    if (result) {
+      setCafeDetails(result.cafeDetails);
 
-    if (cafeData) {
-      // Extract nested data
-      const activeCard = cafeData.digital_cards?.[0] || null;
-      const rewardsCount = cafeData.rewards?.length || 0;
-
-      setCafeDetails(cafeData);
-
-      if (activeCard) {
-        // The original code expected the card to have a nested 'cafes' object with max_punches
-        activeCard.cafes = { max_punches: cafeData.max_punches };
-
+      if (result.activeCard) {
         setCard((prev: any) => {
-          const max = cafeData.max_punches || prev?.cafes?.max_punches || 10;
-          if (prev && prev.punch_count >= max && activeCard.punch_count === 0) {
+          const max = result.cafeDetails.max_punches || prev?.cafes?.max_punches || 10;
+          if (prev && prev.punch_count >= max && result.activeCard.punch_count === 0) {
             return prev;
           }
-          return activeCard;
+          return result.activeCard;
         });
       }
 
-      setRewardsAvailable(rewardsCount);
+      setRewardsAvailable(result.rewardsCount);
     }
-  }, [id, session]);
+  }, [id, userId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -124,93 +108,59 @@ export default function CafeCardScreen() {
     setIsQRModalVisible(true);
   };
 
-  const userId = session?.user?.id;
-
   useEffect(() => {
     if (!userId || !id) return;
 
-    const channelName = `customer_channel_${userId}_${id}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'digital_cards',
-          filter: `customer_id=eq.${userId}`,
-        },
-        (payload) => {
-          console.log('[realtime] Card updated via scan!', payload);
-          const newRecord = payload.new as any;
-          if (newRecord && newRecord.cafe_id === id) {
-            const isNewCard = cardRef.current && cardRef.current.id !== newRecord.id;
-            const currentPunches = isNewCard ? 0 : (cardRef.current?.punch_count || 0);
-            const newPunches = newRecord.punch_count;
+    return subscribeToCustomerCafeUpdates(
+      userId,
+      id,
+      (newRecord) => {
+        if (newRecord && newRecord.cafe_id === id) {
+          const isNewCard = cardRef.current && cardRef.current.id !== newRecord.id;
+          const currentPunches = isNewCard ? 0 : (cardRef.current?.punch_count || 0);
+          const newPunches = newRecord.punch_count;
 
-            console.log(`[realtime] punches: current=${currentPunches}, new=${newPunches}`);
-
-            if (newPunches > currentPunches) {
-              if (!cardRef.current || isNewCard) {
-                setCard((prev: any) => ({
-                  ...newRecord,
-                  punch_count: currentPunches,
-                  cafes: prev?.cafes
-                }));
-              }
-              animatingRef.current = true;
-
-              const targetIndex = newPunches - 1;
-              const startAnimation = () => {
-                setAnimatingPunch({ active: true, targetPunches: newPunches });
-                setIsQRModalVisible(false);
-              };
-
-              measureSlotLayout(targetIndex, startAnimation);
-            } else if (!newRecord.is_completed && !animatingRef.current) {
-              const max = cafeDetails?.max_punches || 10;
-              if (cardRef.current?.punch_count >= max && newPunches === 0) {
-                // Do nothing
-              } else {
-                setCard((prev: any) => ({
-                  ...newRecord,
-                  cafes: prev?.cafes
-                }));
-              }
-              setIsQRModalVisible(false);
+          if (newPunches > currentPunches) {
+            if (!cardRef.current || isNewCard) {
+              setCard((prev: any) => ({
+                ...newRecord,
+                punch_count: currentPunches,
+                cafes: prev?.cafes,
+              }));
             }
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'rewards',
-          filter: `customer_id=eq.${userId}`,
-        },
-        (payload: any) => {
-          console.log('[realtime] Rewards updated!');
-          const { eventType, new: newRec } = payload;
-          if (newRec && newRec.cafe_id === id) {
-            if (eventType === 'INSERT' && newRec.status === 'AVAILABLE') {
-              setRewardsAvailable((prev) => prev + 1);
-            } else if (eventType === 'UPDATE' && newRec.status !== 'AVAILABLE') {
-              setRewardsAvailable((prev) => Math.max(0, prev - 1));
+            animatingRef.current = true;
+
+            const targetIndex = newPunches - 1;
+            const startAnimation = () => {
+              setAnimatingPunch({ active: true, targetPunches: newPunches });
+              setIsQRModalVisible(false);
+            };
+
+            measureSlotLayout(targetIndex, startAnimation);
+          } else if (!newRecord.is_completed && !animatingRef.current) {
+            const max = cafeDetails?.max_punches || 10;
+            if (!(cardRef.current?.punch_count >= max && newPunches === 0)) {
+              setCard((prev: any) => ({
+                ...newRecord,
+                cafes: prev?.cafes,
+              }));
             }
             setIsQRModalVisible(false);
           }
         }
-      )
-      .subscribe((status) => {
-        console.log('[realtime] Subscription status:', status);
-      });
-
-    return () => {
-      console.log('[realtime] Unsubscribing channel...');
-      supabase.removeChannel(channel);
-    };
+      },
+      (payload: any) => {
+        const { eventType, new: newRec } = payload;
+        if (newRec && newRec.cafe_id === id) {
+          if (eventType === 'INSERT' && newRec.status === 'AVAILABLE') {
+            setRewardsAvailable((prev) => prev + 1);
+          } else if (eventType === 'UPDATE' && newRec.status !== 'AVAILABLE') {
+            setRewardsAvailable((prev) => Math.max(0, prev - 1));
+          }
+          setIsQRModalVisible(false);
+        }
+      }
+    );
   }, [id, userId, cafeDetails]);
 
   const handleStampHit = () => {

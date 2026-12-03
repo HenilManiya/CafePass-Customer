@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from '@/shared';
 import { useAuthStore } from '@/context/AuthContext';
+import { fetchCustomerCards } from '@/services/cafePassApi';
 import { LinearGradient } from '@/components/LinearGradient';
 import { HomeHeader } from '@/components/ui/HomeHeader';
 import { DigitalCard } from '@/components/cards/DigitalCard';
@@ -18,21 +18,15 @@ export default function Home() {
   const fetchVisitedCafes = useCallback(async () => {
     const userId = session?.user?.id;
     if (!userId) return;
-    console.log('[home] Fetching digital cards for user:', userId);
 
-    const { data, error } = await supabase
-      .from('digital_cards')
-      .select('*, cafes(name, logo_url, image_url, max_punches, branch_name, location)')
-      .eq('customer_id', userId)
-      .eq('is_completed', false);
-
-    if (error) {
+    try {
+      const data = await fetchCustomerCards(userId);
+      setCards(data);
+    } catch (error: any) {
       console.error('[home] Failed to fetch digital cards:', error.message);
-    } else {
-      console.log('[home] Fetched', data?.length ?? 0, 'digital cards');
-      if (data) setCards(data);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [session?.user?.id]);
 
   const onRefresh = async () => {

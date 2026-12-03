@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { supabase } from '@/shared';
+import {
+  fetchCustomerProfile,
+  getCurrentSession,
+  onAuthSessionChange,
+  signOutSession,
+} from '@/services/cafePassApi';
 
 export interface AuthContextType {
   session: any;
@@ -19,13 +24,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (userId: string, currentSession?: any) => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (!error && data) {
+      const data = await fetchCustomerProfile(userId);
+      if (data) {
         setProfile(data);
       } else {
         const metadata = currentSession?.user?.user_metadata;
@@ -49,21 +49,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    await signOutSession();
     setSessionState(null);
     setProfile(null);
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSessionState(data.session);
+    getCurrentSession().then((currentSession) => {
+      setSessionState(currentSession);
       setInitialized(true);
-      if (data.session?.user?.id) {
-        fetchProfile(data.session.user.id, data.session);
+      if (currentSession?.user?.id) {
+        fetchProfile(currentSession.user.id, currentSession);
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+    return onAuthSessionChange((event, newSession) => {
       setSessionState(newSession);
       if (newSession?.user?.id) {
         if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
@@ -73,10 +73,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
       }
     });
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }, [fetchProfile]);
 
   return (
