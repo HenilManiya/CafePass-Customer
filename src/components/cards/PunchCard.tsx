@@ -38,7 +38,12 @@ export function PunchCard({
       <View style={styles.punchCardPadding}>
         <View style={styles.punchCardHeader}>
           <Text style={styles.punchCardTitle}>PUNCH CARD</Text>
-          <Text style={styles.punchCardSubtitle}>Buy {maxPunches}, Get 1 Free</Text>
+          <Text style={styles.punchCardSubtitle}>
+            Buy {maxPunches}, Get 1 Free
+            {cafeDetails?.cafe_customers?.[0]?.customer_code
+              ? `  •  ${cafeDetails.cafe_customers[0].customer_code}`
+              : ''}
+          </Text>
           {rewardsAvailable > 0 && (
             <View style={styles.rewardsAvailableBadge}>
               <Text style={styles.rewardsAvailableText}>

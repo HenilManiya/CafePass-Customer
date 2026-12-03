@@ -16,6 +16,7 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
   const required = item?.cafes?.max_punches || 10;
   const progress = Math.min(Math.max((punches / required) * 100, 0), 100);
   const rewards = item?.rewards_available || 0;
+  const displayCustomerId = item?.cafes?.cafe_customers?.[0]?.customer_code || null;
 
   return (
     <View style={styles.cardContainer}>
@@ -42,8 +43,13 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
                 logoUrl={item.cafes?.logo_url || undefined} 
               />
 
-              <View style={styles.punchesBadge}>
-                <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+              <View style={styles.badgesCol}>
+                <View style={styles.punchesBadge}>
+                  <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+                </View>
+                {displayCustomerId && (
+                  <Text style={styles.memberIdText}>{displayCustomerId}</Text>
+                )}
               </View>
             </View>
 
@@ -110,6 +116,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 20,
+  },
+  badgesCol: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  memberIdText: {
+    color: Colors.dark.primary,
+    fontSize: 11,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
   },
   punchesBadge: {
     backgroundColor: Colors.dark.badge,

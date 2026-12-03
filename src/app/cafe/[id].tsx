@@ -116,37 +116,63 @@ export default function CafeCardScreen() {
     return subscribeToCustomerCafeUpdates(
       userId,
       id,
-      (newRecord) => {
-        if (newRecord && newRecord.cafe_id === id) {
-          const isNewCard = cardRef.current && cardRef.current.id !== newRecord.id;
-          const currentPunches = isNewCard ? 0 : (cardRef.current?.punch_count || 0);
-          const newPunches = newRecord.punch_count;
+      (payload: any) => {
+        const eventType = payload?.eventType;
+        const newRecord = payload?.new;
+        const oldRecord = payload?.old;
 
-          if (newPunches > currentPunches) {
-            if (!cardRef.current || isNewCard) {
-              setCard((prev: any) => ({
-                ...newRecord,
-                punch_count: currentPunches,
-                cafes: prev?.cafes,
-              }));
-            }
-            animatingRef.current = true;
+        if (!newRecord || newRecord.cafe_id !== id || eventType === 'DELETE') return;
 
-            const targetIndex = newPunches - 1;
-            const startAnimation = () => {
-              setAnimatingPunch({ active: true, targetPunches: newPunches });
-              setIsQRModalVisible(false);
-            };
+        const existingCard = cardRef.current;
+        const isSameCard = Boolean(existingCard && existingCard.id === newRecord.id);
 
-            measureSlotLayout(targetIndex, startAnimation);
-          } else if (!newRecord.is_completed && !animatingRef.current) {
-            if (!(cardRef.current?.punch_count >= maxPunches && newPunches === 0)) {
-              setCard((prev: any) => ({
-                ...newRecord,
-                cafes: prev?.cafes,
-              }));
-            }
+        // Ignore updates to old completed cards so they never replay the stamp effect
+        if (!isSameCard && newRecord.is_completed) {
+          return;
+        }
+
+        // When old.punch_count is available, ensure punch_count actually increased
+        const oldRowPunchCount = typeof oldRecord?.punch_count === 'number' ? oldRecord.punch_count : null;
+        if (eventType === 'UPDATE' && oldRowPunchCount !== null && newRecord.punch_count <= oldRowPunchCount) {
+          if (!animatingRef.current && (isSameCard || !existingCard)) {
+            setCard((prev: any) => ({
+              ...newRecord,
+              cafes: prev?.cafes,
+            }));
+          }
+          return;
+        }
+
+        const currentPunches = isSameCard ? (existingCard?.punch_count || 0) : 0;
+        const newPunches = newRecord.punch_count ?? 0;
+
+        const isActualPunch =
+          (eventType === 'INSERT' && !newRecord.is_completed && newPunches > 0) ||
+          (eventType === 'UPDATE' && isSameCard && newPunches > currentPunches);
+
+        if (isActualPunch) {
+          if (!existingCard || !isSameCard) {
+            setCard((prev: any) => ({
+              ...newRecord,
+              punch_count: currentPunches,
+              cafes: prev?.cafes,
+            }));
+          }
+          animatingRef.current = true;
+
+          const targetIndex = newPunches - 1;
+          const startAnimation = () => {
+            setAnimatingPunch({ active: true, targetPunches: newPunches });
             setIsQRModalVisible(false);
+          };
+
+          measureSlotLayout(targetIndex, startAnimation);
+        } else if (!newRecord.is_completed && !animatingRef.current) {
+          if (!(existingCard?.punch_count >= maxPunches && newPunches === 0)) {
+            setCard((prev: any) => ({
+              ...newRecord,
+              cafes: prev?.cafes,
+            }));
           }
         }
       },

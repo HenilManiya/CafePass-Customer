@@ -101,21 +101,36 @@ export async function registerCustomer(params: {
 }
 
 /**
- * Fetches active (incomplete) digital punch cards for the customer.
+ * Fetches active (incomplete) digital punch cards for the customer,
+ * joined with cafe details and per-cafe customer_code from cafe_customers.
  */
 export async function fetchCustomerCards(customerId: string) {
   const { data, error } = await supabase
     .from('digital_cards')
-    .select('*, cafes(name, logo_url, image_url, max_punches, branch_name, location)')
+    .select(`
+      *,
+      cafes (
+        name,
+        logo_url,
+        image_url,
+        max_punches,
+        branch_name,
+        location,
+        cafe_customers (
+          customer_code
+        )
+      )
+    `)
     .eq('customer_id', customerId)
-    .eq('is_completed', false);
+    .eq('is_completed', false)
+    .eq('cafes.cafe_customers.customer_id', customerId);
 
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
 /**
- * Fetches cafe details along with the customer's active punch card and available reward count.
+ * Fetches cafe details along with the customer's active punch card, available reward count, and per-cafe customer_code.
  */
 export async function fetchCafeDetailsWithCard(cafeId: string, customerId: string) {
   const { data: cafeData } = await supabase
@@ -123,13 +138,15 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
     .select(`
       *,
       digital_cards (*),
-      rewards (id)
+      rewards (id),
+      cafe_customers (customer_code)
     `)
     .eq('id', cafeId)
     .eq('digital_cards.customer_id', customerId)
     .eq('digital_cards.is_completed', false)
     .eq('rewards.customer_id', customerId)
     .eq('rewards.status', 'AVAILABLE')
+    .eq('cafe_customers.customer_id', customerId)
     .maybeSingle();
 
   if (!cafeData) return null;
@@ -152,7 +169,7 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
 export function subscribeToCustomerCafeUpdates(
   customerId: string,
   cafeId: string,
-  onCardChange: (newRecord: any) => void,
+  onCardChange: (payload: any) => void,
   onRewardChange: (payload: any) => void
 ) {
   const channel = supabase
@@ -165,7 +182,7 @@ export function subscribeToCustomerCafeUpdates(
         table: 'digital_cards',
         filter: `customer_id=eq.${customerId}`,
       },
-      (payload) => onCardChange(payload.new)
+      onCardChange
     )
     .on(
       'postgres_changes',
