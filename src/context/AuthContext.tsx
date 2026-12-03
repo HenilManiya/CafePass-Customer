@@ -16,13 +16,16 @@ export interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+let lastFetchedUserId: string | null = null;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [initialized, setInitialized] = useState(false);
 
-  const fetchProfile = useCallback(async (userId: string, currentSession?: any) => {
+  const fetchProfile = useCallback(async (userId: string, currentSession?: any, force = false) => {
+    if (!force && lastFetchedUserId === userId) return;
+    lastFetchedUserId = userId;
     try {
       const data = await fetchCustomerProfile(userId);
       if (data) {
@@ -31,9 +34,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const metadata = currentSession?.user?.user_metadata;
         if (metadata) {
           setProfile(metadata);
+        } else {
+          lastFetchedUserId = null;
         }
       }
     } catch (e) {
+      lastFetchedUserId = null;
       console.log('Error fetching profile', e);
     }
   }, []);
@@ -50,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await signOutSession();
+    lastFetchedUserId = null;
     setSessionState(null);
     setProfile(null);
   }, []);

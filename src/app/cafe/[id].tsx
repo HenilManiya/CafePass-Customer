@@ -108,6 +108,8 @@ export default function CafeCardScreen() {
     setIsQRModalVisible(true);
   };
 
+  const maxPunches = cafeDetails?.max_punches || 10;
+
   useEffect(() => {
     if (!userId || !id) return;
 
@@ -138,8 +140,7 @@ export default function CafeCardScreen() {
 
             measureSlotLayout(targetIndex, startAnimation);
           } else if (!newRecord.is_completed && !animatingRef.current) {
-            const max = cafeDetails?.max_punches || 10;
-            if (!(cardRef.current?.punch_count >= max && newPunches === 0)) {
+            if (!(cardRef.current?.punch_count >= maxPunches && newPunches === 0)) {
               setCard((prev: any) => ({
                 ...newRecord,
                 cafes: prev?.cafes,
@@ -161,7 +162,7 @@ export default function CafeCardScreen() {
         }
       }
     );
-  }, [id, userId, cafeDetails]);
+  }, [id, userId, maxPunches]);
 
   const handleStampHit = () => {
     if (animatingPunch) {
