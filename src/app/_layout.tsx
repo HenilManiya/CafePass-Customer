@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Stack, Redirect, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { Colors } from '@/constants/Colors';
@@ -7,19 +8,21 @@ import { Colors } from '@/constants/Colors';
 function RootLayoutNav() {
   const { session, initialized } = useAuth();
   const segments = useSegments();
-
-  if (!initialized) return null;
+  const router = useRouter();
 
   const segment = segments[0] as string | undefined;
   const inAuthGroup = segment === 'login' || segment === 'signup';
 
-  if (!session && !inAuthGroup) {
-    return <Redirect href="/login" />;
-  }
+  useEffect(() => {
+    if (!initialized) return;
+    if (!session && !inAuthGroup) {
+      router.replace('/login');
+    } else if (session && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [initialized, session, inAuthGroup, router]);
 
-  if (session && inAuthGroup) {
-    return <Redirect href="/(tabs)" />;
-  }
+  if (!initialized) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

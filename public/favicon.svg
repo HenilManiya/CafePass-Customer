@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="none">
+  <defs>
+    <linearGradient id="cupGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2b482" />
+      <stop offset="100%" stop-color="#b96937" />
+    </linearGradient>
+    <linearGradient id="steamCenter" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#e09c68" />
+      <stop offset="60%" stop-color="#fff0d0" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+    <linearGradient id="steamOuter" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#d4935c" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#f5d0a9" stop-opacity="0.95" />
+    </linearGradient>
+    <linearGradient id="beanGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff2d6" />
+      <stop offset="100%" stop-color="#d58e52" />
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M 235 185 C 260 115, 210 75, 240 20" stroke="url(#steamCenter)" stroke-width="18" stroke-linecap="round" />
+    <path d="M 175 190 C 198 130, 150 90, 180 35" stroke="url(#steamOuter)" stroke-width="15" stroke-linecap="round" />
+    <path d="M 295 190 C 318 130, 270 90, 300 35" stroke="url(#steamOuter)" stroke-width="15" stroke-linecap="round" />
+    <path d="M 370 240 C 445 240, 445 330, 370 330" stroke="url(#cupGrad)" stroke-width="24" stroke-linecap="round" />
+    <path d="M 100 210 L 380 210 L 380 310 A 85 85 0 0 1 295 395 L 185 395 A 85 85 0 0 1 100 310 Z" fill="url(#cupGrad)" />
+    <rect x="145" y="255" width="190" height="105" rx="18" fill="#140a05" stroke="#f2d2a0" stroke-width="3.5" />
+    <ellipse cx="240" cy="307" rx="26" ry="36" fill="url(#beanGrad)" />
+    <path d="M 240 276 C 232 297, 248 317, 240 338" stroke="#140a05" stroke-width="4.5" stroke-linecap="round" />
+    <circle cx="172" cy="292" r="5.5" fill="#f2d2a0" />
+    <circle cx="172" cy="322" r="5.5" fill="#f2d2a0" />
+    <circle cx="308" cy="292" r="5.5" fill="#f2d2a0" />
+    <circle cx="308" cy="322" r="5.5" fill="#f2d2a0" />
+    <rect x="80" y="410" width="320" height="18" rx="9" fill="url(#cupGrad)" />
+  </g>
+</svg>
+
