@@ -27,6 +27,7 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
     ? Math.min(Math.max((monthStampsCount / daysInMonth) * 100, 0), 100)
     : Math.min(Math.max((punches / required) * 100, 0), 100);
   const rewards = item?.rewards_available || 0;
+  const rewardTitle = item?.cafes?.reward_title || 'Free drink';
   const displayCustomerId = item?.cafes?.cafe_customers?.[0]?.customer_code || null;
 
   return (
@@ -86,7 +87,7 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
                 >
                   {isCalendarMode
                     ? `${monthStampsCount} of ${daysInMonth} days this month`
-                    : required - punches <= 0 ? 'Free drink ready!' : `${required - punches} more for a free drink`}
+                    : required - punches <= 0 ? `${rewardTitle} ready!` : `${required - punches} more for ${rewardTitle}`}
                 </Text>
               </View>
               

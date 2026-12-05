@@ -118,6 +118,7 @@ export async function fetchCustomerCards(customerId: string) {
         location,
         stamp_mode,
         calendar_duration_months,
+        reward_title,
         cafe_customers (
           customer_code
         ),
@@ -252,7 +253,7 @@ export async function fetchProfileStats(customerId: string): Promise<ProfileStat
 export async function fetchCustomerRewards(customerId: string) {
   const { data, error } = await supabase
     .from('rewards')
-    .select('*, cafes(name, logo_url)')
+    .select('*, cafes(name, logo_url, reward_title)')
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
 
@@ -260,7 +261,7 @@ export async function fetchCustomerRewards(customerId: string) {
 
   const { data: fallbackData, error: fallbackError } = await supabase
     .from('rewards')
-    .select('*, cafes(name, logo_url)')
+    .select('*, cafes(name, logo_url, reward_title)')
     .eq('customer_id', customerId);
 
   if (fallbackError) throw new Error(fallbackError.message);

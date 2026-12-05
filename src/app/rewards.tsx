@@ -44,7 +44,11 @@ const RewardCard = memo(function RewardCard({
               <Text style={[styles.rewardBadgeText, isRedeemed && styles.rewardBadgeTextRedeemed]}>{isRedeemed ? 'REDEEMED' : 'FREE'}</Text>
             </View>
           </View>
-          <Text style={[styles.rewardDesc, isRedeemed && styles.textRedeemed]}>Valid for any regular sized coffee.</Text>
+          <Text style={[styles.rewardDesc, isRedeemed && styles.textRedeemed]}>
+            {item.cafes?.reward_title
+              ? `Valid for 1 ${item.cafes.reward_title}.`
+              : 'Valid for any regular sized coffee.'}
+          </Text>
 
           <View style={[styles.dashedLine, isRedeemed && styles.dashedLineRedeemed]} />
 

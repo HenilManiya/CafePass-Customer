@@ -32,6 +32,7 @@ export function PunchCard({
 }: PunchCardProps) {
   const maxPunches = cafeDetails?.max_punches || card?.cafes?.max_punches || 10;
   const currentPunches = card?.punch_count || 0;
+  const rewardTitle = cafeDetails?.reward_title || 'Free drink';
 
   return (
     <View ref={punchCardContainerRef} style={styles.punchCardContainer}>
@@ -39,7 +40,7 @@ export function PunchCard({
         <View style={styles.punchCardHeader}>
           <Text style={styles.punchCardTitle}>PUNCH CARD</Text>
           <Text style={styles.punchCardSubtitle}>
-            Buy {maxPunches}, Get 1 Free
+            {cafeDetails?.reward_title ? `Buy ${maxPunches}, Get ${cafeDetails.reward_title}` : `Buy ${maxPunches}, Get 1 Free`}
             {cafeDetails?.cafe_customers?.[0]?.customer_code
               ? `  •  ${cafeDetails.cafe_customers[0].customer_code}`
               : ''}
@@ -90,7 +91,7 @@ export function PunchCard({
         </View>
 
         <Text style={styles.moreForFreeText}>
-          {maxPunches - currentPunches} more for a free drink!
+          {maxPunches - currentPunches} more for {rewardTitle}!
         </Text>
       </View>
 
