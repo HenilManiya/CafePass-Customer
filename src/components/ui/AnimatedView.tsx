@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, ViewStyle, StyleProp } from 'react-native';
+import { Animated, Platform, ViewStyle, StyleProp } from 'react-native';
 
 export function AnimatePresence({ children }: { children?: React.ReactNode; mode?: string }) {
   return <>{children}</>;
@@ -35,11 +35,14 @@ export function AnimatedView({ from, animate, transition, style, children, point
     return initial;
   });
 
-  useEffect(() => {
-    const targetAnimate = animate || (state && state.current);
-    if (!targetAnimate) return;
+  const targetAnimate = animate || (state && state.current);
+  const animateKey = JSON.stringify(targetAnimate ?? null);
 
-    const animations = Object.keys(targetAnimate)
+  useEffect(() => {
+    const parsedAnimate = animateKey ? JSON.parse(animateKey) : null;
+    if (!parsedAnimate) return;
+
+    const animations = Object.keys(parsedAnimate)
       .filter((key) => Boolean(animatedValues[key]))
       .map((key) => {
 
@@ -47,8 +50,8 @@ export function AnimatedView({ from, animate, transition, style, children, point
       const type = transition?.type === 'spring' ? Animated.spring : Animated.timing;
 
       const config: any = {
-        toValue: targetAnimate[key],
-        useNativeDriver: key !== 'width' && key !== 'height',
+        toValue: parsedAnimate[key],
+        useNativeDriver: Platform.OS !== 'web' && key !== 'width' && key !== 'height',
         delay,
       };
 
@@ -63,7 +66,8 @@ export function AnimatedView({ from, animate, transition, style, children, point
     });
 
     Animated.parallel(animations).start();
-  }, [animate, transition, state, animatedValues, from]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animateKey]);
 
   const animatedStyle: any = {};
   const transform: any[] = [];

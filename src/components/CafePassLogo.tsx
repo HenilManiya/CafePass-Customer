@@ -1,4 +1,5 @@
-import React from 'react';import { Colors } from '@/constants/Colors';
+import React, { useId } from 'react';
+import { Colors } from '@/constants/Colors';
 
 import Svg, {
   Path,
@@ -24,6 +25,11 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
   height,
   style,
 }) => {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const cupGradId = `cupGrad-${uid}`;
+  const steamCenterId = `steamCenter-${uid}`;
+  const steamOuterId = `steamOuter-${uid}`;
+  const beanGradId = `beanGrad-${uid}`;
   const w = width ?? size;
   const h = height ?? size;
 
@@ -37,37 +43,37 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
     >
       <Defs>
         {/* Cup & Handle Caramel Gradient */}
-        <LinearGradient id="cupGrad" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={cupGradId} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0%" stopColor={Colors.dark.hex_f2b482} />
           <Stop offset="100%" stopColor={Colors.dark.hex_b96937} />
         </LinearGradient>
 
         {/* Center Steam Luminous Gradient */}
-        <LinearGradient id="steamCenter" x1="0" y1="1" x2="0" y2="0">
+        <LinearGradient id={steamCenterId} x1="0" y1="1" x2="0" y2="0">
           <Stop offset="0%" stopColor={Colors.dark.hex_e09c68} />
           <Stop offset="60%" stopColor={Colors.dark.hex_fff0d0} />
           <Stop offset="100%" stopColor={Colors.dark.text} />
         </LinearGradient>
 
         {/* Outer Steam Gradient */}
-        <LinearGradient id="steamOuter" x1="0" y1="1" x2="0" y2="0">
+        <LinearGradient id={steamOuterId} x1="0" y1="1" x2="0" y2="0">
           <Stop offset="0%" stopColor={Colors.dark.primary} stopOpacity="0.8" />
           <Stop offset="100%" stopColor={Colors.dark.hex_f5d0a9} stopOpacity="0.95" />
         </LinearGradient>
 
         {/* Golden Bean Gradient */}
-        <LinearGradient id="beanGrad" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={beanGradId} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0%" stopColor={Colors.dark.hex_fff2d6} />
           <Stop offset="100%" stopColor={Colors.dark.hex_d58e52} />
         </LinearGradient>
       </Defs>
 
-      <G id="CafePassMark">
+      <G>
         {/* 1. Rising Steam Ribbons */}
         {/* Center Steam (Taller & Radiant) */}
         <Path
           d="M 235 185 C 260 115, 210 75, 240 20"
-          stroke="url(#steamCenter)"
+          stroke={`url(#${steamCenterId})`}
           strokeWidth="17"
           strokeLinecap="round"
         />
@@ -75,7 +81,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
         {/* Left Steam */}
         <Path
           d="M 175 190 C 198 130, 150 90, 180 35"
-          stroke="url(#steamOuter)"
+          stroke={`url(#${steamOuterId})`}
           strokeWidth="14"
           strokeLinecap="round"
         />
@@ -83,7 +89,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
         {/* Right Steam */}
         <Path
           d="M 295 190 C 318 130, 270 90, 300 35"
-          stroke="url(#steamOuter)"
+          stroke={`url(#${steamOuterId})`}
           strokeWidth="14"
           strokeLinecap="round"
         />
@@ -91,7 +97,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
         {/* 2. Cup Handle (Graceful ear on the right) */}
         <Path
           d="M 370 240 C 445 240, 445 330, 370 330"
-          stroke="url(#cupGrad)"
+          stroke={`url(#${cupGradId})`}
           strokeWidth="24"
           strokeLinecap="round"
         />
@@ -99,7 +105,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
         {/* 3. Coffee Cup Body (Smooth ceramic U-shape) */}
         <Path
           d="M 100 210 L 380 210 L 380 310 A 85 85 0 0 1 295 395 L 185 395 A 85 85 0 0 1 100 310 Z"
-          fill="url(#cupGrad)"
+          fill={`url(#${cupGradId})`}
         />
 
         {/* 4. The Loyalty Pass Ticket Card Embossed on the Cup */}
@@ -120,7 +126,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
           cy="307"
           rx="26"
           ry="36"
-          fill="url(#beanGrad)"
+          fill={`url(#${beanGradId})`}
         />
 
         {/* Bean S-Curve Crease */}
@@ -144,7 +150,7 @@ export const CafePassLogo: React.FC<CafePassLogoProps> = ({
           width="320"
           height="18"
           rx="9"
-          fill="url(#cupGrad)"
+          fill={`url(#${cupGradId})`}
         />
       </G>
     </Svg>

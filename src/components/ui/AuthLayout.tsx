@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  useWindowDimensions,
+  Dimensions,
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,11 +45,14 @@ export function AuthLayout({
   maxLogoSize = 74,
   children,
 }: AuthLayoutProps) {
-  const { height } = useWindowDimensions();
+  const [logoSize] = useState(() =>
+    Math.min(Dimensions.get('window').height * logoScale, maxLogoSize)
+  );
   const insets = useSafeAreaInsets();
 
   return (
     <KeyboardAvoidingView
+      enabled={Platform.OS !== 'web'}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'android' ? 30 : 0}
       style={styles.keyboardContainer}
@@ -64,7 +67,7 @@ export function AuthLayout({
           { paddingBottom: Math.max(insets.bottom + 24, 32) },
         ]}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         showsVerticalScrollIndicator={false}
       >
         <MotiView
@@ -73,7 +76,7 @@ export function AuthLayout({
           style={styles.headerContainer}
         >
           <View style={styles.logoWrapper}>
-            <CafePassLogo size={Math.min(height * logoScale, maxLogoSize)} />
+            <CafePassLogo size={logoSize} />
           </View>
           <Text style={styles.appName}>{title}</Text>
           <Text style={styles.appSubtitle}>{subtitle}</Text>

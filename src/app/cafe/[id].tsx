@@ -313,7 +313,13 @@ export default function CafeCardScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.topHeader}>
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
+            }}
             style={styles.backButton}
           >
             <ChevronLeft size={24} color="white" />
@@ -441,7 +447,7 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     position: 'relative',
@@ -479,26 +485,24 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 28,
     paddingBottom: 32,
   },
   contentWrapper: {
     width: '100%',
     alignItems: 'center',
-    flexGrow: 1,
-    justifyContent: 'center',
   },
   cafeHeaderWrapper: {
-    marginBottom: 24,
+    marginBottom: 20,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   showQRButton: {
-    marginTop: 4,
+    marginTop: 0,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.dark.badge,
@@ -532,7 +536,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 16,
-    marginTop: 16,
+    marginTop: 24,
   },
   actionLinkBtn: {
     width: 56,
