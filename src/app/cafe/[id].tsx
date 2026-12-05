@@ -5,12 +5,13 @@ import { LinearGradient } from '@/components/LinearGradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/context/AuthContext';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import {
   fetchCafeDetailsWithCard,
   subscribeToCustomerCafeUpdates,
 } from '@/services/cafePassApi';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { ChevronLeft, QrCode, MapPin, Camera, Phone } from '@/components/Icon';
+import { Bell, ChevronLeft, QrCode, MapPin, Camera, Phone } from '@/components/Icon';
 import { CafeHeader } from '@/components/CafeHeader';
 import { CafePassLogo } from '@/components/CafePassLogo';
 import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
@@ -26,6 +27,7 @@ export default function CafeCardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { session } = useAuthStore();
+  const { unreadCount } = useUnreadNotifications(id);
   const router = useRouter();
 
   const [card, setCard] = useState<any>(null);
@@ -328,6 +330,24 @@ export default function CafeCardScreen() {
             <CafePassLogo size={24} />
             <Text style={styles.headerTitleText}>CafePass</Text>
           </View>
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: '/notifications',
+                params: { cafeId: id, cafeName: cafeDetails?.name || '' },
+              })
+            }
+            style={styles.backButton}
+          >
+            <Bell size={20} color={Colors.dark.primary} />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
 
         <ScrollView
@@ -450,6 +470,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     position: 'relative',
     zIndex: 10,
   },
@@ -462,6 +483,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: Colors.dark.badge,
+    position: 'relative',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Colors.dark.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: Colors.dark.background,
+  },
+  bellBadgeText: {
+    color: Colors.dark.dark,
+    fontSize: 9,
+    fontWeight: 'bold',
   },
   headerTitleContainer: {
     position: 'absolute',

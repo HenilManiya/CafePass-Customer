@@ -174,3 +174,26 @@ export const Scan = icon(() => (
     <Path d="M7 21H5a2 2 0 0 1-2-2v-2" />
   </>
 ));
+
+export const Bell = icon(() => (
+  <>
+    <Path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+    <Path d="M13.73 21a2 2 0 0 1-3.46 0" />
+  </>
+));
+
+export const Search = icon(() => (
+  <>
+    <Circle cx="11" cy="11" r="8" />
+    <Line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </>
+));
+
+export const Gift = icon(() => (
+  <>
+    <Rect x="3" y="8" width="18" height="4" rx="1" />
+    <Path d="M12 8v13" />
+    <Path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+    <Path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+  </>
+));

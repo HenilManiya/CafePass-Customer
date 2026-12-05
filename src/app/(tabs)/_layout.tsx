@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Coffee, Scan, User } from '@/components/Icon';
+import { Coffee, Gift, MapPin, Scan, User } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 
 function CustomTabBar({ state, navigateToTab }: any) {
@@ -18,8 +18,13 @@ function CustomTabBar({ state, navigateToTab }: any) {
   return (
     <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 16), height: 72 + Math.max(insets.bottom, 0) }]}>
       <TouchableOpacity onPress={() => goToTab('index')} style={[styles.tabButton, { opacity: currentRoute === 'index' ? 1 : 0.4 }]}>
-        <Coffee size={24} color={currentRoute === 'index' ? Colors.dark.primary : 'white'} />
+        <Coffee size={22} color={currentRoute === 'index' ? Colors.dark.primary : 'white'} />
         <Text style={[styles.tabText, { color: currentRoute === 'index' ? Colors.dark.primary : 'white' }]}>Cards</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => goToTab('discover')} style={[styles.tabButton, { opacity: currentRoute === 'discover' ? 1 : 0.4 }]}>
+        <MapPin size={22} color={currentRoute === 'discover' ? Colors.dark.primary : 'white'} />
+        <Text style={[styles.tabText, { color: currentRoute === 'discover' ? Colors.dark.primary : 'white' }]}>Discover</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => goToTab('scan')} style={styles.centerScannerButton}>
@@ -27,6 +32,11 @@ function CustomTabBar({ state, navigateToTab }: any) {
           <Scan size={26} color={Colors.dark.dark} />
         </View>
         <Text style={styles.scannerLabel}>Scan QR</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => goToTab('rewards')} style={[styles.tabButton, { opacity: currentRoute === 'rewards' ? 1 : 0.4 }]}>
+        <Gift size={22} color={currentRoute === 'rewards' ? Colors.dark.primary : 'white'} />
+        <Text style={[styles.tabText, { color: currentRoute === 'rewards' ? Colors.dark.primary : 'white' }]}>Rewards</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => goToTab('profile')} style={[styles.tabButton, { opacity: currentRoute === 'profile' ? 1 : 0.4 }]}>
@@ -41,7 +51,9 @@ export default function TabLayout() {
   return (
     <Tabs tabBar={(props) => <CustomTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="discover" />
       <Tabs.Screen name="scan" />
+      <Tabs.Screen name="rewards" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

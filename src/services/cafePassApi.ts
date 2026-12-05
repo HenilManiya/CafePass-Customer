@@ -119,6 +119,9 @@ export async function fetchCustomerCards(customerId: string) {
         stamp_mode,
         calendar_duration_months,
         reward_title,
+        promo_banner,
+        promo_title,
+        promo_image_url,
         cafe_customers (
           customer_code
         ),
@@ -131,6 +134,94 @@ export async function fetchCustomerCards(customerId: string) {
     .eq('is_completed', false)
     .eq('cafes.cafe_customers.customer_id', customerId)
     .eq('cafes.calendar_stamps.customer_id', customerId);
+
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * Saves the customer's Expo push notification token on their profile.
+ */
+export async function saveCustomerPushToken(customerId: string, token: string) {
+  await supabase
+    .from('profiles')
+    .update({ expo_push_token: token })
+    .eq('id', customerId);
+}
+
+/**
+ * Subscribes to realtime offer broadcasts so customers see live in-app banners.
+ */
+let offerSubCounter = 0;
+
+export function subscribeToCafeOffers(onOffer: (offer: any) => void) {
+  offerSubCounter += 1;
+  const channel = supabase
+    .channel(`cafe_offers_live_${offerSubCounter}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'cafe_offers',
+      },
+      (payload) => onOffer(payload.new)
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Fetches offer notifications, optionally filtered by a specific cafeId.
+ */
+export async function fetchCafeOffers(cafeId?: string) {
+  let query = supabase
+    .from('cafe_offers')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (cafeId) {
+    query = query.eq('cafe_id', cafeId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * Counts offer notifications created after `sinceIso`, optionally filtered by `cafeId`.
+ */
+export async function fetchUnreadOfferCount(sinceIso?: string | null, cafeId?: string): Promise<number> {
+  let query = supabase
+    .from('cafe_offers')
+    .select('id', { count: 'exact', head: true });
+
+  if (cafeId) {
+    query = query.eq('cafe_id', cafeId);
+  }
+  if (sinceIso) {
+    query = query.gt('created_at', sinceIso);
+  }
+
+  const { count, error } = await query;
+  if (error) return 0;
+  return count ?? 0;
+}
+
+/**
+ * Fetches all active partner cafes for customer discovery.
+ */
+export async function fetchActiveCafes() {
+  const { data, error } = await supabase
+    .from('cafes')
+    .select('id, name, branch_name, location, logo_url, image_url, reward_title, max_punches, stamp_mode, calendar_duration_months, public_code')
+    .eq('is_active', true)
+    .order('name', { ascending: true });
 
   if (error) throw new Error(error.message);
   return data ?? [];

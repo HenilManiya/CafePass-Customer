@@ -1,7 +1,9 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { CafePassLogo } from '@/components/CafePassLogo';
-import { LogOut } from '@/components/Icon';
+import { Bell, LogOut } from '@/components/Icon';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
@@ -12,6 +14,8 @@ interface HomeHeaderProps {
 }
 
 export function HomeHeader({ title, userName, onSignOut }: HomeHeaderProps) {
+  const router = useRouter();
+  const { unreadCount } = useUnreadNotifications();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -26,7 +30,17 @@ export function HomeHeader({ title, userName, onSignOut }: HomeHeaderProps) {
           <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{title}</Text>
         </View>
       </MotiView>
-      <MotiView from={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }}>
+      <MotiView from={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} style={styles.actionsRow}>
+        <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.iconButton}>
+          <Bell size={16} color={Colors.dark.primary} />
+          {unreadCount > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
         <TouchableOpacity onPress={onSignOut} style={styles.signOutButton}>
           <LogOut size={16} color={Colors.dark.primary} />
         </TouchableOpacity>
@@ -66,6 +80,38 @@ const styles = StyleSheet.create({
     fontFamily: Typography.serif,
     color: Colors.dark.text,
     letterSpacing: -0.5,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconButton: {
+    backgroundColor: Colors.dark.primaryLight,
+    padding: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.dark.primaryMuted,
+    position: 'relative',
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: Colors.dark.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: Colors.dark.background,
+  },
+  unreadBadgeText: {
+    color: Colors.dark.dark,
+    fontSize: 9,
+    fontWeight: 'bold',
   },
   signOutButton: {
     backgroundColor: Colors.dark.primaryLight,
