@@ -175,9 +175,28 @@ export function subscribeToCafeOffers(onOffer: (offer: any) => void) {
 }
 
 /**
- * Fetches offer notifications, optionally filtered by a specific cafeId.
+ * Fetches all cafe IDs that a customer belongs to via `cafe_customers`.
  */
-export async function fetchCafeOffers(cafeId?: string) {
+export async function fetchVisitedCafeIds(customerId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('cafe_customers')
+    .select('cafe_id')
+    .eq('customer_id', customerId);
+
+  if (error) return [];
+  return (data ?? []).map((r: any) => r.cafe_id).filter(Boolean);
+}
+
+/**
+ * Fetches offer notifications for cafes the customer belongs to (`cafe_customers`).
+ */
+export async function fetchCafeOffers(cafeId?: string, customerId?: string | null) {
+  if (!customerId) return [];
+
+  const visitedIds = await fetchVisitedCafeIds(customerId);
+  if (visitedIds.length === 0) return [];
+  if (cafeId && !visitedIds.includes(cafeId)) return [];
+
   let query = supabase
     .from('cafe_offers')
     .select('*')
@@ -186,6 +205,8 @@ export async function fetchCafeOffers(cafeId?: string) {
 
   if (cafeId) {
     query = query.eq('cafe_id', cafeId);
+  } else {
+    query = query.in('cafe_id', visitedIds);
   }
 
   const { data, error } = await query;
@@ -194,15 +215,27 @@ export async function fetchCafeOffers(cafeId?: string) {
 }
 
 /**
- * Counts offer notifications created after `sinceIso`, optionally filtered by `cafeId`.
+ * Counts unread offer notifications for cafes the customer belongs to.
  */
-export async function fetchUnreadOfferCount(sinceIso?: string | null, cafeId?: string): Promise<number> {
+export async function fetchUnreadOfferCount(
+  sinceIso?: string | null,
+  cafeId?: string,
+  customerId?: string | null
+): Promise<number> {
+  if (!customerId) return 0;
+
+  const visitedIds = await fetchVisitedCafeIds(customerId);
+  if (visitedIds.length === 0) return 0;
+  if (cafeId && !visitedIds.includes(cafeId)) return 0;
+
   let query = supabase
     .from('cafe_offers')
     .select('id', { count: 'exact', head: true });
 
   if (cafeId) {
     query = query.eq('cafe_id', cafeId);
+  } else {
+    query = query.in('cafe_id', visitedIds);
   }
   if (sinceIso) {
     query = query.gt('created_at', sinceIso);

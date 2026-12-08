@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useAuthStore } from '@/context/AuthContext';
 import { LinearGradient } from '@/components/LinearGradient';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusState } from '@/components/ui/StatusState';
@@ -22,6 +23,8 @@ function formatOfferTime(iso?: string): string {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { session } = useAuthStore();
+  const userId = session?.user?.id;
   const { cafeId, cafeName } = useLocalSearchParams<{ cafeId?: string; cafeName?: string }>();
 
   const [offers, setOffers] = useState<any[]>([]);
@@ -31,24 +34,23 @@ export default function NotificationsScreen() {
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const data = await fetchCafeOffers(cafeId);
+      const data = await fetchCafeOffers(cafeId, userId);
       setOffers(data);
-      void markNotificationsRead(cafeId);
     } catch (err) {
       console.error('[notifications] Failed to load offers:', err);
     } finally {
       setRefreshing(false);
     }
-  }, [cafeId]);
+  }, [cafeId, userId]);
 
   useEffect(() => {
     let cancelled = false;
     async function init() {
       try {
-        const data = await fetchCafeOffers(cafeId);
+        const data = await fetchCafeOffers(cafeId, userId);
         if (!cancelled) {
           setOffers(data);
-          void markNotificationsRead(cafeId);
+          void markNotificationsRead(userId, cafeId);
         }
       } catch (err) {
         console.error('[notifications] Failed to load offers:', err);
@@ -60,7 +62,7 @@ export default function NotificationsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [cafeId]);
+  }, [cafeId, userId]);
 
   return (
     <View style={styles.container}>
@@ -91,7 +93,7 @@ export default function NotificationsScreen() {
               subtitle={
                 cafeName
                   ? `No offers sent by ${cafeName} yet.`
-                  : 'Cafe offers and announcements will appear here.'
+                  : 'Offers from cafes you visit will appear here.'
               }
             />
           }

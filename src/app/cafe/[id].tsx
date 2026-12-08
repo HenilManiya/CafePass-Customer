@@ -419,7 +419,13 @@ export default function CafeCardScreen() {
             <View style={styles.actionLinksRow}>
               {cafeDetails?.location && (
                 <TouchableOpacity
-                  onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(cafeDetails.location)}`)}
+                  onPress={() => {
+                    const loc = cafeDetails.location.trim();
+                    const url = /^https?:\/\//i.test(loc)
+                      ? loc
+                      : `https://maps.google.com/?q=${encodeURIComponent(loc)}`;
+                    void Linking.openURL(url);
+                  }}
                   style={styles.actionLinkBtn}
                 >
                   <MapPin size={24} color={Colors.dark.primary} />

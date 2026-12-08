@@ -6,6 +6,7 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
+  Linking,
   StyleSheet,
   Platform,
 } from 'react-native';
@@ -160,10 +161,29 @@ export default function DiscoverCafesScreen() {
                         branchName={item.branch_name}
                         logoUrl={item.logo_url || undefined}
                       />
-                      <View style={styles.modeBadge}>
-                        <Text style={styles.modeBadgeText}>
-                          {isCalendar ? `${months}M Plan` : `${item.max_punches || 10} Punches`}
-                        </Text>
+                      <View style={styles.rightHeaderGroup}>
+                        <View style={styles.modeBadge}>
+                          <Text style={styles.modeBadgeText}>
+                            {isCalendar ? `${months}M Plan` : `${item.max_punches || 10} Punches`}
+                          </Text>
+                        </View>
+                        {Boolean(item.location) && (
+                          <TouchableOpacity
+                            onPress={(e) => {
+                              e.stopPropagation?.();
+                              const loc = item.location.trim();
+                              const url = /^https?:\/\//i.test(loc)
+                                ? loc
+                                : `https://maps.google.com/?q=${encodeURIComponent(loc)}`;
+                              void Linking.openURL(url);
+                            }}
+                            style={styles.locationIconBtn}
+                            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                          >
+                            <MapPin size={12} color={Colors.dark.primary} />
+                            <Text style={styles.locationBtnText}>Map ↗</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     </View>
 
@@ -173,15 +193,6 @@ export default function DiscoverCafesScreen() {
                         {rewardText}
                       </Text>
                     </View>
-
-                    {Boolean(item.location) && (
-                      <View style={styles.locationRow}>
-                        <MapPin size={13} color={Colors.dark.muted} />
-                        <Text style={styles.locationText} numberOfLines={1}>
-                          {item.location}
-                        </Text>
-                      </View>
-                    )}
                   </View>
                 </View>
               </TouchableOpacity>
@@ -228,6 +239,24 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     gap: 10,
   },
+  rightHeaderGroup: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  locationIconBtn: {
+    flexDirection: 'row',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: Colors.dark.overlay,
+    borderWidth: 1,
+    borderColor: Colors.dark.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  locationBtnText: { color: Colors.dark.primary, fontSize: 11, fontWeight: '600' },
   modeBadge: {
     backgroundColor: Colors.dark.badge,
     paddingHorizontal: 10,
@@ -237,10 +266,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.dark.primaryMuted,
   },
   modeBadgeText: { color: Colors.dark.primary, fontSize: 11, fontWeight: 'bold' },
-  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rewardLabel: { color: Colors.dark.muted, fontSize: 12 },
   rewardValue: { color: Colors.dark.text, fontSize: 13, fontWeight: 'bold', flex: 1 },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  locationText: { color: Colors.dark.textSecondary, fontSize: 12, flex: 1 },
 });
 
