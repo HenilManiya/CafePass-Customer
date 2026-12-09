@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Animated, View, Text, StyleSheet } from 'react-native';
+import { Animated, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { Colors } from '@/constants/Colors';
 
 export function ScanFrame() {
+  const { width } = useWindowDimensions();
+  const frameSize = Math.min(width * 0.65, 260);
+  const scanRange = frameSize / 2 - 14;
   const [scanAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -19,7 +22,7 @@ export function ScanFrame() {
 
   const scanTranslateY = scanAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [-130, 130],
+    outputRange: [-scanRange, scanRange],
   });
 
   return (
@@ -28,7 +31,7 @@ export function ScanFrame() {
         from={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: 'spring', damping: 15 }}
-        style={styles.scanFrame}
+        style={[styles.scanFrame, { width: frameSize, height: frameSize }]}
       >
         <View style={[styles.corner, styles.cornerTL]} />
         <View style={[styles.corner, styles.cornerTR]} />
@@ -55,8 +58,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scanFrame: {
-    width: 288,
-    height: 288,
     borderWidth: 2,
     borderColor: Colors.dark.badge,
     borderRadius: 32,

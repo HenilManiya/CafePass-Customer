@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { Calendar, ChevronLeft, ChevronRight } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 
@@ -27,6 +27,7 @@ export function DatePickerField({
   disableFuture = false,
   defaultYear,
 }: DatePickerFieldProps) {
+  const { height: winHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [showYears, setShowYears] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => {
@@ -107,7 +108,7 @@ export function DatePickerField({
           </View>
 
           {showYears ? (
-            <ScrollView style={styles.yearList} nestedScrollEnabled>
+            <ScrollView style={[styles.yearList, { maxHeight: Math.round(winHeight * 0.24) }]} nestedScrollEnabled>
               <View style={styles.yearGrid}>
                 {years.map((yr) => (
                   <TouchableOpacity
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
   },
   calMonthLabel: { color: Colors.dark.text, fontSize: 14, fontWeight: 'bold' },
   yearHint: { color: Colors.dark.primary, fontSize: 10 },
-  yearList: { maxHeight: 190 },
+  yearList: { width: '100%' },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   yearChip: {
     width: '23%',

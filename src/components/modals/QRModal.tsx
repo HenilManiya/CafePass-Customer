@@ -144,12 +144,12 @@ export function QRModal({
 
             <View style={styles.qrContainer}>
               {loading ? (
-                <View style={styles.qrLoading}>
+                <View style={[styles.qrLoading, { width: qrSize, height: qrSize }]}>
                   <ActivityIndicator size="large" color={Colors.dark.background} />
                   <Text style={styles.qrLoadingText}>Generating...</Text>
                 </View>
               ) : error ? (
-                <View style={styles.qrError}>
+                <View style={[styles.qrError, { width: qrSize, height: qrSize }]}>
                   <Text style={styles.qrErrorText}>{error}</Text>
                   <TouchableOpacity
                     onPress={onRetry}
@@ -257,8 +257,6 @@ const styles = StyleSheet.create({
   qrLoading: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 192,
-    height: 192,
   },
   qrLoadingText: {
     color: Colors.dark.transparentDark,
@@ -269,8 +267,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
-    width: 192,
-    height: 192,
   },
   qrErrorText: {
     color: Colors.dark.hex_ef4444,

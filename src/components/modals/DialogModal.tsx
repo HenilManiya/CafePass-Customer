@@ -129,9 +129,10 @@ const styles = StyleSheet.create({
   modalContent: {
     backgroundColor: Colors.dark.cardBackground,
     borderRadius: 24,
-    padding: 24,
-    width: '100%',
-    maxWidth: 340,
+    padding: 20,
+    width: '92%',
+    maxWidth: 400,
+    maxHeight: '80%',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: Colors.dark.cardBorder,
