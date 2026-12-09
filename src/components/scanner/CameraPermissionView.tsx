@@ -8,9 +8,10 @@ import { Typography } from '@/constants/Typography';
 
 interface CameraPermissionViewProps {
   onRequestPermission: () => void;
+  hint?: string | null;
 }
 
-export function CameraPermissionView({ onRequestPermission }: CameraPermissionViewProps) {
+export function CameraPermissionView({ onRequestPermission, hint }: CameraPermissionViewProps) {
   const router = useRouter();
   
   return (
@@ -29,7 +30,7 @@ export function CameraPermissionView({ onRequestPermission }: CameraPermissionVi
         </View>
         <Text style={styles.titleText}>Camera Access</Text>
         <Text style={styles.descriptionText}>
-          We need your permission to show the camera so you can scan cafe QR codes.
+          {hint || 'We need your permission to show the camera so you can scan cafe QR codes.'}
         </Text>
         <TouchableOpacity 
           style={styles.grantButton}

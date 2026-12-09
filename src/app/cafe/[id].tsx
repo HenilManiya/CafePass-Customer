@@ -19,6 +19,7 @@ import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
 import { PunchCard } from '@/components/cards/PunchCard';
 import { CalendarStampCard, CalendarStamp } from '@/components/cards/CalendarStampCard';
 import { QRModal } from '@/components/modals/QRModal';
+import { PromoSchemeCard } from '@/components/cards/PromoSchemeCard';
 import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
@@ -390,44 +391,7 @@ export default function CafeCardScreen() {
 
             {activeSchemes.length === 1 && (
               <View style={styles.schemesContainer}>
-                <View
-                  style={[
-                    styles.schemeCard,
-                    activeSchemes[0].claimed && styles.schemeCardClaimed,
-                  ]}
-                >
-                  <View style={styles.schemeTextCol}>
-                    <Text style={styles.schemeEyebrow}>1-TIME CAFE PROMO</Text>
-                    <Text style={styles.schemeTitle}>{activeSchemes[0].title}</Text>
-                    <Text style={styles.schemeExpiry}>
-                      Valid until{' '}
-                      {new Date(activeSchemes[0].expires_at).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.schemeStatusBadge,
-                      activeSchemes[0].claimed
-                        ? styles.schemeStatusClaimed
-                        : styles.schemeStatusAvailable,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.schemeStatusText,
-                        activeSchemes[0].claimed
-                          ? styles.schemeStatusTextClaimed
-                          : styles.schemeStatusTextAvailable,
-                      ]}
-                    >
-                      {activeSchemes[0].claimed ? 'Claimed ✓' : 'Available'}
-                    </Text>
-                  </View>
-                </View>
+                <PromoSchemeCard scheme={activeSchemes[0]} showEyebrow />
               </View>
             )}
 
@@ -574,44 +538,7 @@ export default function CafeCardScreen() {
                 showsVerticalScrollIndicator={false}
               >
                 {activeSchemes.map((scheme) => (
-                  <View
-                    key={scheme.id}
-                    style={[
-                      styles.schemeCard,
-                      scheme.claimed && styles.schemeCardClaimed,
-                    ]}
-                  >
-                    <View style={styles.schemeTextCol}>
-                      <Text style={styles.schemeTitle}>{scheme.title}</Text>
-                      <Text style={styles.schemeExpiry}>
-                        Valid until{' '}
-                        {new Date(scheme.expires_at).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.schemeStatusBadge,
-                        scheme.claimed
-                          ? styles.schemeStatusClaimed
-                          : styles.schemeStatusAvailable,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.schemeStatusText,
-                          scheme.claimed
-                            ? styles.schemeStatusTextClaimed
-                            : styles.schemeStatusTextAvailable,
-                        ]}
-                      >
-                        {scheme.claimed ? 'Claimed ✓' : 'Available'}
-                      </Text>
-                    </View>
-                  </View>
+                  <PromoSchemeCard key={scheme.id} scheme={scheme} />
                 ))}
               </ScrollView>
             </Pressable>
@@ -807,19 +734,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.badge,
     borderColor: Colors.dark.primary,
   },
-  schemeStatusClaimed: {
-    backgroundColor: Colors.dark.shadowLight,
-    borderColor: Colors.dark.borderSubtle,
-  },
   schemeStatusText: {
     fontSize: 11,
     fontWeight: '700',
   },
   schemeStatusTextAvailable: {
     color: Colors.dark.primary,
-  },
-  schemeStatusTextClaimed: {
-    color: Colors.dark.muted,
   },
   promosModalBackdrop: {
     flex: 1,

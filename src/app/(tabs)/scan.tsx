@@ -9,9 +9,11 @@ import { CameraPermissionView } from '@/components/scanner/CameraPermissionView'
 import { ScanFrame } from '@/components/scanner/ScanFrame';
 import { Colors } from '@/constants/Colors';
 import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
+import { requestCameraWithHint } from '@/utils/cameraPermission';
 
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
+  const [permHint, setPermHint] = useState<string | null>(null);
   const [scanned, setScanned] = useState(false);
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState>(defaultDialogState);
@@ -22,8 +24,13 @@ export default function ScanScreen() {
     return <View style={styles.container} />;
   }
 
+  const handleRequestCamera = async () => {
+    const hint = await requestCameraWithHint(requestPermission);
+    setPermHint(hint);
+  };
+
   if (!permission.granted) {
-    return <CameraPermissionView onRequestPermission={requestPermission} />;
+    return <CameraPermissionView onRequestPermission={handleRequestCamera} hint={permHint} />;
   }
 
   const handleBarCodeScanned = ({ data }: { data: string }) => {
