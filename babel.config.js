@@ -1,8 +1,10 @@
 module.exports = function (api) {
-  api.cache(true);
+  api.cache.using(() => process.env.NODE_ENV);
+  const isProd = process.env.NODE_ENV === 'production';
   return {
     presets: ["babel-preset-expo"],
     plugins: [
+      ...(isProd ? ["transform-remove-console"] : []),
       "react-native-reanimated/plugin",
     ],
   };
