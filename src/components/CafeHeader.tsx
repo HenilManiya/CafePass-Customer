@@ -27,7 +27,13 @@ export function CafeHeader({
       isLarge ? styles.containerLarge : styles.containerSmall
     ]}>
       {logoUrl && (
-        <View style={isLarge ? styles.imageContainerLarge : styles.imageContainerSmall}>
+        <View
+          style={
+            isLarge
+              ? styles.imageContainerLarge
+              : [styles.imageContainerSmall, { borderRadius: smallSize / 2 }]
+          }
+        >
           <Image
             source={{ uri: logoUrl }}
             style={[
@@ -91,19 +97,10 @@ const styles = StyleSheet.create({
   },
   imageContainerLarge: {
     marginRight: 16,
-    shadowColor: Colors.dark.background,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
+    borderRadius: 32,
   },
   imageContainerSmall: {
     marginRight: 12,
-    shadowColor: Colors.dark.background,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 2,
   },
   image: {
     backgroundColor: Colors.dark.border,
@@ -127,11 +124,9 @@ const styles = StyleSheet.create({
   titleTextLarge: {
     fontSize: 30,
     fontWeight: 'bold',
-    shadowColor: Colors.dark.background,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 3,
+    textShadowColor: 'rgba(0, 0, 0, 0.55)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   titleTextSmall: {
     fontSize: 24,

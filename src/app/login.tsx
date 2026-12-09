@@ -6,12 +6,12 @@ import { AuthButton } from '@/components/ui/AuthButton';
 import { AuthLayout } from '@/components/ui/AuthLayout';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import {
-  DateInput,
   Input,
   isValidInternationalPhone,
   PasswordInput,
   PhoneInput,
 } from '@/components/ui/Input';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
@@ -111,12 +111,13 @@ export default function Login() {
                 error={errors.phone}
               />
 
-              <DateInput
-                id="login-dob"
+              <DatePickerField
                 label="Date of Birth"
                 value={dob}
-                onChangeText={setDob}
+                onChange={setDob}
+                placeholder="Select your date of birth"
                 error={errors.dob}
+                disableFuture
               />
             </MotiView>
           )}

@@ -260,8 +260,16 @@ export async function fetchActiveCafes() {
   return data ?? [];
 }
 
+export interface ActiveScheme {
+  id: string;
+  title: string;
+  target_type: 'all' | 'selected';
+  expires_at: string;
+  claimed: boolean;
+}
+
 /**
- * Fetches cafe details along with the customer's active punch card, available reward count, and calendar stamps.
+ * Fetches cafe details along with the customer's active punch card, available reward count, calendar stamps, and active 1-time schemes.
  */
 export async function fetchCafeDetailsWithCard(cafeId: string, customerId: string) {
   const { data: cafeData } = await supabase
@@ -289,23 +297,59 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
     activeCard.cafes = { max_punches: cafeData.max_punches };
   }
 
+  // Fetch currently valid 1-time schemes for this cafe & check eligibility/claim status
+  const nowIso = new Date().toISOString();
+  const [schemesRes, claimsRes, targetsRes] = await Promise.all([
+    supabase
+      .from('cafe_schemes')
+      .select('id, title, target_type, expires_at')
+      .eq('cafe_id', cafeId)
+      .eq('is_active', true)
+      .gte('expires_at', nowIso)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('scheme_claims')
+      .select('scheme_id')
+      .eq('cafe_id', cafeId)
+      .eq('customer_id', customerId),
+    supabase
+      .from('scheme_targets')
+      .select('scheme_id')
+      .eq('customer_id', customerId),
+  ]);
+
+  const claimedSet = new Set((claimsRes.data ?? []).map((c: any) => c.scheme_id));
+  const targetedSet = new Set((targetsRes.data ?? []).map((t: any) => t.scheme_id));
+
+  const activeSchemes: ActiveScheme[] = (schemesRes.data ?? [])
+    .filter((s: any) => s.target_type === 'all' || targetedSet.has(s.id))
+    .map((s: any) => ({
+      id: s.id,
+      title: s.title,
+      target_type: s.target_type,
+      expires_at: s.expires_at,
+      claimed: claimedSet.has(s.id),
+    }));
+
   return {
     cafeDetails: cafeData,
     activeCard,
     calendarStamps: cafeData.calendar_stamps ?? [],
     rewardsCount: cafeData.rewards?.length || 0,
+    activeSchemes,
   };
 }
 
 /**
- * Subscribes to realtime digital_cards and rewards updates for a customer at a cafe.
+ * Subscribes to realtime digital_cards, rewards, calendar_stamps, and scheme_claims updates for a customer at a cafe.
  */
 export function subscribeToCustomerCafeUpdates(
   customerId: string,
   cafeId: string,
   onCardChange: (payload: any) => void,
   onRewardChange: (payload: any) => void,
-  onCalendarStampChange?: (payload: any) => void
+  onCalendarStampChange?: (payload: any) => void,
+  onSchemeClaimChange?: (payload: any) => void
 ) {
   const channel = supabase
     .channel(`customer_channel_${customerId}_${cafeId}`)
@@ -338,6 +382,16 @@ export function subscribeToCustomerCafeUpdates(
         filter: `customer_id=eq.${customerId}`,
       },
       (payload) => onCalendarStampChange?.(payload)
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'scheme_claims',
+        filter: `customer_id=eq.${customerId}`,
+      },
+      (payload) => onSchemeClaimChange?.(payload)
     )
     .subscribe((status) => {
       console.log('[realtime] Subscription status:', status);

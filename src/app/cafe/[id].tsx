@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, Linking, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Linking, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -7,11 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/context/AuthContext';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import {
+  ActiveScheme,
   fetchCafeDetailsWithCard,
   subscribeToCustomerCafeUpdates,
 } from '@/services/cafePassApi';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { Bell, ChevronLeft, QrCode, MapPin, Camera, Phone } from '@/components/Icon';
+import { Bell, ChevronLeft, QrCode, MapPin, Camera, Phone, X } from '@/components/Icon';
 import { CafeHeader } from '@/components/CafeHeader';
 import { CafePassLogo } from '@/components/CafePassLogo';
 import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
@@ -34,6 +35,8 @@ export default function CafeCardScreen() {
   const [cafeDetails, setCafeDetails] = useState<any>(null);
   const [rewardsAvailable, setRewardsAvailable] = useState(0);
   const [calendarStamps, setCalendarStamps] = useState<CalendarStamp[]>([]);
+  const [activeSchemes, setActiveSchemes] = useState<ActiveScheme[]>([]);
+  const [promosModalVisible, setPromosModalVisible] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [isQRModalVisible, setIsQRModalVisible] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(defaultDialogState);
@@ -132,6 +135,7 @@ export default function CafeCardScreen() {
 
       setRewardsAvailable(result.rewardsCount);
       setCalendarStamps(result.calendarStamps);
+      setActiveSchemes(result.activeSchemes ?? []);
     }
   }, [id, userId]);
 
@@ -149,8 +153,10 @@ export default function CafeCardScreen() {
     cafeDetails?.stamp_mode === 'calendar' &&
     calendarStamps.some((s) => s.stamp_date?.slice(0, 10) === todayKey);
 
+  const hasUnclaimedScheme = activeSchemes.some((s) => !s.claimed);
+
   const handleOpenQR = () => {
-    if (isTodayAlreadyStamped) {
+    if (isTodayAlreadyStamped && !hasUnclaimedScheme) {
       setDialog({
         visible: true,
         type: 'info',
@@ -254,6 +260,16 @@ export default function CafeCardScreen() {
           }
         } else if (eventType === 'DELETE' && oldRec?.id) {
           setCalendarStamps((prev) => prev.filter((s) => s.id !== oldRec.id));
+        }
+      },
+      (payload: any) => {
+        const newClaim = payload?.new;
+        if (newClaim?.cafe_id === id && newClaim?.scheme_id) {
+          setActiveSchemes((prev) =>
+            prev.map((s) => (s.id === newClaim.scheme_id ? { ...s, claimed: true } : s))
+          );
+          setIsQRModalVisible(false);
+          setShowConfetti(true);
         }
       }
     );
@@ -372,6 +388,83 @@ export default function CafeCardScreen() {
               </View>
             )}
 
+            {activeSchemes.length === 1 && (
+              <View style={styles.schemesContainer}>
+                <View
+                  style={[
+                    styles.schemeCard,
+                    activeSchemes[0].claimed && styles.schemeCardClaimed,
+                  ]}
+                >
+                  <View style={styles.schemeTextCol}>
+                    <Text style={styles.schemeEyebrow}>1-TIME CAFE PROMO</Text>
+                    <Text style={styles.schemeTitle}>{activeSchemes[0].title}</Text>
+                    <Text style={styles.schemeExpiry}>
+                      Valid until{' '}
+                      {new Date(activeSchemes[0].expires_at).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.schemeStatusBadge,
+                      activeSchemes[0].claimed
+                        ? styles.schemeStatusClaimed
+                        : styles.schemeStatusAvailable,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.schemeStatusText,
+                        activeSchemes[0].claimed
+                          ? styles.schemeStatusTextClaimed
+                          : styles.schemeStatusTextAvailable,
+                      ]}
+                    >
+                      {activeSchemes[0].claimed ? 'Claimed ✓' : 'Available'}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {activeSchemes.length > 1 && (() => {
+              const availableCount = activeSchemes.filter((s) => !s.claimed).length;
+              const claimedCount = activeSchemes.length - availableCount;
+              return (
+                <View style={styles.schemesContainer}>
+                  <TouchableOpacity
+                    onPress={() => setPromosModalVisible(true)}
+                    activeOpacity={0.85}
+                    style={[
+                      styles.schemeCard,
+                      availableCount === 0 && styles.schemeCardClaimed,
+                    ]}
+                  >
+                    <View style={styles.schemeTextCol}>
+                      <Text style={styles.schemeEyebrow}>1-TIME CAFE PROMOS</Text>
+                      <Text style={styles.schemeTitle}>
+                        {availableCount > 0
+                          ? `${availableCount} Promo${availableCount > 1 ? 's' : ''} Available`
+                          : 'All Promos Claimed'}
+                      </Text>
+                      <Text style={styles.schemeExpiry}>
+                        {activeSchemes.length} active · {claimedCount} claimed
+                      </Text>
+                    </View>
+                    <View style={[styles.schemeStatusBadge, styles.schemeStatusAvailable]}>
+                      <Text style={[styles.schemeStatusText, styles.schemeStatusTextAvailable]}>
+                        View All
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              );
+            })()}
+
             {(card || cafeDetails) && (
               cafeDetails?.stamp_mode === 'calendar' ? (
                 <CalendarStampCard
@@ -457,6 +550,74 @@ export default function CafeCardScreen() {
           cafeId={id}
           cafeLogo={cafeDetails?.logo_url}
         />
+
+        <Modal
+          visible={promosModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPromosModalVisible(false)}
+        >
+          <Pressable
+            style={styles.promosModalBackdrop}
+            onPress={() => setPromosModalVisible(false)}
+          >
+            <Pressable style={styles.promosModalCard} onPress={() => {}}>
+              <View style={styles.promosModalHeader}>
+                <Text style={styles.promosModalTitle}>1-Time Cafe Promos</Text>
+                <TouchableOpacity onPress={() => setPromosModalVisible(false)}>
+                  <X size={20} color={Colors.dark.muted} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                style={styles.promosModalList}
+                contentContainerStyle={{ gap: 10 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {activeSchemes.map((scheme) => (
+                  <View
+                    key={scheme.id}
+                    style={[
+                      styles.schemeCard,
+                      scheme.claimed && styles.schemeCardClaimed,
+                    ]}
+                  >
+                    <View style={styles.schemeTextCol}>
+                      <Text style={styles.schemeTitle}>{scheme.title}</Text>
+                      <Text style={styles.schemeExpiry}>
+                        Valid until{' '}
+                        {new Date(scheme.expires_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.schemeStatusBadge,
+                        scheme.claimed
+                          ? styles.schemeStatusClaimed
+                          : styles.schemeStatusAvailable,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.schemeStatusText,
+                          scheme.claimed
+                            ? styles.schemeStatusTextClaimed
+                            : styles.schemeStatusTextAvailable,
+                        ]}
+                      >
+                        {scheme.claimed ? 'Claimed ✓' : 'Available'}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
         <ConfettiBurst visible={showConfetti} />
         <DialogModal dialog={dialog} setDialog={setDialog} />
       </SafeAreaView>
@@ -594,5 +755,102 @@ const styles = StyleSheet.create({
     borderColor: Colors.dark.badge,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  schemesContainer: {
+    width: '100%',
+    gap: 10,
+    marginBottom: 16,
+  },
+  schemeCard: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: Colors.dark.overlay,
+    borderWidth: 1,
+    borderColor: Colors.dark.primary,
+  },
+  schemeCardClaimed: {
+    borderColor: Colors.dark.borderSubtle,
+    opacity: 0.72,
+  },
+  schemeTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  schemeEyebrow: {
+    color: Colors.dark.primary,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  schemeTitle: {
+    color: Colors.dark.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  schemeExpiry: {
+    color: Colors.dark.muted,
+    fontSize: 12,
+  },
+  schemeStatusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  schemeStatusAvailable: {
+    backgroundColor: Colors.dark.badge,
+    borderColor: Colors.dark.primary,
+  },
+  schemeStatusClaimed: {
+    backgroundColor: Colors.dark.shadowLight,
+    borderColor: Colors.dark.borderSubtle,
+  },
+  schemeStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  schemeStatusTextAvailable: {
+    color: Colors.dark.primary,
+  },
+  schemeStatusTextClaimed: {
+    color: Colors.dark.muted,
+  },
+  promosModalBackdrop: {
+    flex: 1,
+    backgroundColor: Colors.dark.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 14,
+  },
+  promosModalCard: {
+    width: '100%',
+    maxWidth: 460,
+    height: '80%',
+    backgroundColor: Colors.dark.background,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: Colors.dark.border,
+  },
+  promosModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  promosModalTitle: {
+    color: Colors.dark.text,
+    fontSize: 18,
+    fontFamily: Typography.serif,
+    fontWeight: 'bold',
+  },
+  promosModalList: {
+    flex: 1,
   },
 });
