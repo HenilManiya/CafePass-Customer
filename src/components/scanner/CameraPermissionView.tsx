@@ -40,7 +40,13 @@ export function CameraPermissionView({ onRequestPermission, hint }: CameraPermis
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.goBackButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/');
+            }
+          }}
         >
           <Text style={styles.goBackText}>Go Back</Text>
         </TouchableOpacity>

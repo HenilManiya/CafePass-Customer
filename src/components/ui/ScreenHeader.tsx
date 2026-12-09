@@ -16,7 +16,16 @@ export function ScreenHeader({ title }: ScreenHeaderProps) {
 
   return (
     <View style={styles.header}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+      <TouchableOpacity
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/');
+          }
+        }}
+        style={styles.backBtn}
+      >
         <ChevronLeft size={24} color={Colors.dark.text} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>{title}</Text>
