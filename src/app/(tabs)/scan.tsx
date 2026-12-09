@@ -35,15 +35,12 @@ export default function ScanScreen() {
 
   const handleBarCodeScanned = ({ data }: { data: string }) => {
     if (scanned) return;
-    console.log('[scan] QR scanned, raw data:', data);
     setScanned(true);
 
     try {
       const payload = JSON.parse(data);
-      console.log('[scan] Parsed payload:', JSON.stringify(payload));
 
       if (payload.cafe_id) {
-        console.log('[scan] Navigating to cafe:', payload.cafe_id);
         router.push(`/cafe/${payload.cafe_id}`);
       } else {
         console.warn('[scan] QR missing cafe_id');

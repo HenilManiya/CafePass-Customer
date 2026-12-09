@@ -40,7 +40,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       lastFetchedUserId = null;
-      console.log('Error fetching profile', e);
     }
   }, []);
 

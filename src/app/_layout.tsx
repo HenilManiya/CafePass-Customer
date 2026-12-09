@@ -15,15 +15,16 @@ function RootLayoutNav() {
 
   const segment = segments[0] as string | undefined;
   const inAuthGroup = segment === 'login' || segment === 'signup';
+  const isPublicRoute = inAuthGroup || segment === 'privacy';
 
   useEffect(() => {
     if (!initialized) return;
-    if (!session && !inAuthGroup) {
+    if (!session && !isPublicRoute) {
       router.replace('/login');
     } else if (session && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [initialized, session, inAuthGroup, router]);
+  }, [initialized, session, inAuthGroup, isPublicRoute, router]);
 
   if (!initialized) return null;
 
@@ -32,6 +33,7 @@ function RootLayoutNav() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="privacy" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="signup" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="cafe/[id]" options={{ headerShown: false }} />

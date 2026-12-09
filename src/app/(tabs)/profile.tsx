@@ -3,11 +3,12 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/context/AuthContext';
-import { fetchProfileStats } from '@/services/cafePassApi';
+import { deleteMyAccount, fetchProfileStats } from '@/services/cafePassApi';
 import { LinearGradient } from '@/components/LinearGradient';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { HomeHeader } from '@/components/ui/HomeHeader';
-import { User, ChevronRight, Clock, Info, Heart } from '@/components/Icon';
+import { User, ChevronRight, Clock, Info, Heart, Trash2 } from '@/components/Icon';
+import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
@@ -19,6 +20,8 @@ export default function Profile() {
   const userPhone = profile?.phone || session?.user?.user_metadata?.phone || null;
 
   const [stats, setStats] = useState({ coffees: 0, rewards: 0, pending: 0, used: 0 });
+  const [dialog, setDialog] = useState<DialogState>(defaultDialogState);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const userId = session?.user?.id;
@@ -40,7 +43,41 @@ export default function Profile() {
     { id: 'rewards', icon: Heart, label: 'My Rewards' },
     { id: 'history', icon: Clock, label: 'Punch History' },
     { id: 'about', icon: Info, label: 'Help & Support' },
+    { id: 'privacy', icon: Info, label: 'Privacy & Terms' },
   ];
+
+  const confirmDeleteAccount = () => {
+    if (deleting) return;
+    setDialog({
+      visible: true,
+      type: 'warning',
+      title: 'Delete Account?',
+      message: 'This will permanently delete your account and all loyalty cards. This action cannot be undone.',
+      buttons: [
+        { text: 'Cancel', onPress: () => {}, style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteMyAccount();
+              router.replace('/login');
+            } catch (err: any) {
+              setDialog({
+                visible: true,
+                type: 'error',
+                title: 'Deletion Failed',
+                message: err.message || 'Could not delete account.',
+              });
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    });
+  };
 
   return (
     <View style={styles.container}>
@@ -107,9 +144,21 @@ export default function Profile() {
 
 
           
+          <TouchableOpacity
+            onPress={confirmDeleteAccount}
+            disabled={deleting}
+            style={styles.deleteAccountBtn}
+          >
+            <Trash2 size={18} color={Colors.dark.error} />
+            <Text style={styles.deleteAccountText}>
+              {deleting ? 'Deleting Account...' : 'Delete Account'}
+            </Text>
+          </TouchableOpacity>
+
           <View style={styles.bottomPadding} />
         </ScrollView>
       </SafeAreaView>
+      <DialogModal dialog={dialog} setDialog={setDialog} />
     </View>
   );
 }
@@ -144,5 +193,18 @@ const styles = StyleSheet.create({
   menuItemLeft: { flexDirection: 'row', alignItems: 'center' },
   menuIconBox: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.dark.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   menuItemLabel: { fontSize: 16, color: Colors.dark.text, fontWeight: '500' },
+  deleteAccountBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.dark.error,
+    backgroundColor: Colors.dark.cardBackground,
+    marginBottom: 16,
+  },
+  deleteAccountText: { color: Colors.dark.error, fontSize: 15, fontWeight: 'bold' },
   bottomPadding: { height: 40 }
 });

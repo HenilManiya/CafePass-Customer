@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { loginCustomer, registerCustomer } from '@/services/cafePassApi';
 import { AuthButton } from '@/components/ui/AuthButton';
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/Input';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { useAuth } from '@/context/AuthContext';
+import { Colors } from '@/constants/Colors';
 
 export default function Login() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function Login() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState('');
@@ -45,6 +47,7 @@ export default function Login() {
       if (!phone.trim()) newErrors.phone = 'Phone is required';
       else if (!isValidInternationalPhone(phone)) newErrors.phone = 'Enter a valid phone number for the selected country';
       if (!dob.trim()) newErrors.dob = 'Date of Birth is required';
+      if (!acceptedPrivacy) newErrors.privacy = 'Please accept the Privacy Policy & Terms to continue';
     }
     
     setErrors(newErrors);
@@ -54,7 +57,6 @@ export default function Login() {
   const handleAuth = async () => {
     if (!validate()) return;
     setLoading(true);
-    console.log(`[cafe-login] handleAuth called â€” action: ${isLogin ? 'login' : 'register'}, email: ${email}`);
 
     try {
       const nextSession = isLogin
@@ -142,6 +144,35 @@ export default function Login() {
             error={errors.password}
           />
 
+          {!isLogin && (
+            <View style={styles.consentWrap}>
+              <TouchableOpacity
+                onPress={() => {
+                  setAcceptedPrivacy((v) => !v);
+                  if (errors.privacy) {
+                    setErrors((prev) => ({ ...prev, privacy: '' }));
+                  }
+                }}
+                activeOpacity={0.8}
+                style={styles.consentRow}
+              >
+                <View style={[styles.checkbox, acceptedPrivacy && styles.checkboxChecked]}>
+                  {acceptedPrivacy && <Text style={styles.checkboxTick}>✓</Text>}
+                </View>
+                <Text style={styles.consentText}>
+                  I have read and agree to the{' '}
+                  <Text
+                    style={styles.consentLink}
+                    onPress={() => router.push('/privacy' as any)}
+                  >
+                    Privacy Policy & Terms
+                  </Text>
+                </Text>
+              </TouchableOpacity>
+              {errors.privacy ? <Text style={styles.consentError}>{errors.privacy}</Text> : null}
+            </View>
+          )}
+
           <AuthButton
             title={isLogin ? 'Sign In' : 'Create Account'}
             loading={loading}
@@ -155,5 +186,49 @@ export default function Login() {
 const styles = StyleSheet.create({
   fieldGroup: {
     marginBottom: 0,
+  },
+  consentWrap: {
+    marginBottom: 14,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: Colors.dark.border,
+    backgroundColor: Colors.dark.shadowMedium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: Colors.dark.primary,
+    borderColor: Colors.dark.primary,
+  },
+  checkboxTick: {
+    color: Colors.dark.dark,
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  consentText: {
+    flex: 1,
+    color: Colors.dark.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  consentLink: {
+    color: Colors.dark.primary,
+    fontWeight: 'bold',
+    textDecorationLine: 'underline',
+  },
+  consentError: {
+    color: Colors.dark.error,
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 4,
   },
 });

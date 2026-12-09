@@ -36,7 +36,7 @@ export async function signOutSession() {
 export async function fetchCustomerProfile(userId: string) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, full_name, email, phone')
     .eq('id', userId)
     .maybeSingle();
 
@@ -74,7 +74,13 @@ export async function registerCustomer(params: {
       action: 'register',
       email,
       password,
-      metadata: { full_name: fullName, phone, dob },
+      metadata: {
+        full_name: fullName,
+        phone,
+        dob,
+        privacy_accepted_at: new Date().toISOString(),
+        privacy_policy_version: '2026-12-09',
+      },
     },
   });
   if (error) throw error;
@@ -108,7 +114,12 @@ export async function fetchCustomerCards(customerId: string) {
   const { data, error } = await supabase
     .from('digital_cards')
     .select(`
-      *,
+      id,
+      cafe_id,
+      punch_count,
+      is_completed,
+      created_at,
+      updated_at,
       cafes (
         name,
         logo_url,
@@ -199,7 +210,7 @@ export async function fetchCafeOffers(cafeId?: string, customerId?: string | nul
 
   let query = supabase
     .from('cafe_offers')
-    .select('*')
+    .select('id, cafe_id, cafe_name, cafe_logo_url, title, message, image_url, created_at')
     .order('created_at', { ascending: false })
     .limit(50);
 
@@ -275,8 +286,19 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
   const { data: cafeData } = await supabase
     .from('cafes')
     .select(`
-      *,
-      digital_cards (*),
+      id,
+      name,
+      branch_name,
+      location,
+      logo_url,
+      image_url,
+      instagram_url,
+      mobile_number,
+      stamp_mode,
+      max_punches,
+      calendar_duration_months,
+      reward_title,
+      digital_cards (id, cafe_id, punch_count, is_completed, created_at, updated_at),
       rewards (id),
       cafe_customers (customer_code),
       calendar_stamps (id, stamp_date)
@@ -292,7 +314,7 @@ export async function fetchCafeDetailsWithCard(cafeId: string, customerId: strin
 
   if (!cafeData) return null;
 
-  const activeCard = cafeData.digital_cards?.[0] || null;
+  const activeCard: any = cafeData.digital_cards?.[0] || null;
   if (activeCard) {
     activeCard.cafes = { max_punches: cafeData.max_punches };
   }
@@ -394,11 +416,9 @@ export function subscribeToCustomerCafeUpdates(
       (payload) => onSchemeClaimChange?.(payload)
     )
     .subscribe((status) => {
-      console.log('[realtime] Subscription status:', status);
     });
 
   return () => {
-    console.log('[realtime] Unsubscribing channel...');
     supabase.removeChannel(channel);
   };
 }
@@ -429,9 +449,10 @@ export async function fetchProfileStats(customerId: string): Promise<ProfileStat
  * Fetches all rewards for the customer, with fallback ordering if created_at is absent.
  */
 export async function fetchCustomerRewards(customerId: string) {
+  const rewardCols = 'id, cafe_id, status, created_at, redeemed_at, cafes(name, logo_url, reward_title)';
   const { data, error } = await supabase
     .from('rewards')
-    .select('*, cafes(name, logo_url, reward_title)')
+    .select(rewardCols)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
 
@@ -439,7 +460,7 @@ export async function fetchCustomerRewards(customerId: string) {
 
   const { data: fallbackData, error: fallbackError } = await supabase
     .from('rewards')
-    .select('*, cafes(name, logo_url, reward_title)')
+    .select(rewardCols)
     .eq('customer_id', customerId);
 
   if (fallbackError) throw new Error(fallbackError.message);
@@ -451,8 +472,14 @@ export async function fetchCustomerRewards(customerId: string) {
  */
 export async function fetchCustomerHistory(customerId: string): Promise<HistoryItem[]> {
   const [cardsRes, rewardsRes] = await Promise.all([
-    supabase.from('digital_cards').select('*, cafes(name, branch_name, location)').eq('customer_id', customerId),
-    supabase.from('rewards').select('*, cafes(name, branch_name, location)').eq('customer_id', customerId),
+    supabase
+      .from('digital_cards')
+      .select('id, cafe_id, punch_count, updated_at, cafes(name, branch_name, location)')
+      .eq('customer_id', customerId),
+    supabase
+      .from('rewards')
+      .select('id, cafe_id, status, created_at, updated_at, cafes(name, branch_name, location)')
+      .eq('customer_id', customerId),
   ]);
 
   const items: HistoryItem[] = [];
@@ -520,4 +547,14 @@ export async function refreshQrToken(cafeId: string): Promise<string> {
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
   return data.token;
+}
+
+/**
+ * Permanently deletes the signed-in customer account via the `delete-account` edge function.
+ */
+export async function deleteMyAccount() {
+  const { data, error } = await supabase.functions.invoke('delete-account');
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  await supabase.auth.signOut();
 }
