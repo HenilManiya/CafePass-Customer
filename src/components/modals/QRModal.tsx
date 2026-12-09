@@ -18,7 +18,6 @@ export function QRModal({
   isVisible,
   onClose,
   cafeId,
-  cafeLogo
 }: QRModalProps) {
   const { width } = useWindowDimensions();
   const qrSize = Math.min(width, 420) * 0.5;
@@ -169,11 +168,6 @@ export function QRModal({
                     size={qrSize}
                     color={Colors.dark.background}
                     backgroundColor="white"
-                    logo={cafeLogo ? { uri: cafeLogo } : undefined}
-                    logoSize={qrSize * 0.26}
-                    logoBorderRadius={8}
-                    logoBackgroundColor="transparent"
-                    logoMargin={0}
                   />
                 </Animated.View>
               ) : null}

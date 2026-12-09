@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.punchSlot,
     borderWidth: 1,
     borderColor: Colors.dark.badge,
-    marginBottom: 32,
+    marginBottom: 14,
   },
   punchCardPadding: {
     padding: 20,

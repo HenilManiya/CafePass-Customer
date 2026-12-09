@@ -329,7 +329,7 @@ export default function CafeCardScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.topHeader}>
           <TouchableOpacity
             onPress={() => {
@@ -408,8 +408,15 @@ export default function CafeCardScreen() {
                       availableCount === 0 && styles.schemeCardClaimed,
                     ]}
                   >
-                    <View style={styles.schemeTextCol}>
+                    <View style={styles.schemeGridRow}>
                       <Text style={styles.schemeEyebrow}>1-TIME CAFE PROMOS</Text>
+                      <View style={[styles.schemeStatusBadge, styles.schemeStatusAvailable]}>
+                        <Text style={[styles.schemeStatusText, styles.schemeStatusTextAvailable]}>
+                          View All
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.schemeGridRow}>
                       <Text style={styles.schemeTitle}>
                         {availableCount > 0
                           ? `${availableCount} Promo${availableCount > 1 ? 's' : ''} Available`
@@ -417,11 +424,6 @@ export default function CafeCardScreen() {
                       </Text>
                       <Text style={styles.schemeExpiry}>
                         {activeSchemes.length} active · {claimedCount} claimed
-                      </Text>
-                    </View>
-                    <View style={[styles.schemeStatusBadge, styles.schemeStatusAvailable]}>
-                      <Text style={[styles.schemeStatusText, styles.schemeStatusTextAvailable]}>
-                        View All
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -561,7 +563,7 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -622,15 +624,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: 16,
-    paddingTop: 28,
-    paddingBottom: 32,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
   contentWrapper: {
     width: '100%',
     alignItems: 'center',
   },
   cafeHeaderWrapper: {
-    marginBottom: 20,
+    marginBottom: 10,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
@@ -671,7 +673,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 16,
-    marginTop: 24,
+    marginTop: 14,
   },
   actionLinkBtn: {
     width: 56,
@@ -686,16 +688,13 @@ const styles = StyleSheet.create({
   schemesContainer: {
     width: '100%',
     gap: 10,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   schemeCard: {
     width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
     backgroundColor: Colors.dark.overlay,
     borderWidth: 1,
@@ -705,15 +704,18 @@ const styles = StyleSheet.create({
     borderColor: Colors.dark.borderSubtle,
     opacity: 0.72,
   },
-  schemeTextCol: {
-    flex: 1,
-    gap: 2,
+  schemeGridRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   schemeEyebrow: {
     color: Colors.dark.primary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 1.1,
   },
   schemeTitle: {
     color: Colors.dark.text,
@@ -721,12 +723,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   schemeExpiry: {
-    color: Colors.dark.muted,
+    color: Colors.dark.textSecondary,
     fontSize: 12,
+    fontWeight: '500',
+    textAlign: 'right',
   },
   schemeStatusBadge: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 3,
     borderRadius: 999,
     borderWidth: 1,
   },

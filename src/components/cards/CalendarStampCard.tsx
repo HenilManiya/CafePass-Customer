@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.dark.cardBorder,
     borderRadius: 32,
     padding: 20,
-    marginBottom: 24,
+    marginBottom: 14,
   },
   headerRow: {
     flexDirection: 'row',
