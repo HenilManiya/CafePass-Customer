@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { Calendar, ChevronLeft, ChevronRight } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
+import { formatDateDDMMYYYY } from '@/utils/date';
 
 interface DatePickerFieldProps {
   label?: string;
@@ -69,13 +70,7 @@ export function DatePickerField({
       >
         <Calendar size={17} color={value ? Colors.dark.primary : Colors.dark.muted} />
         <Text style={[styles.dateTriggerText, !value && styles.dateTriggerPlaceholder]}>
-          {value
-            ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })
-            : placeholder}
+          {value ? formatDateDDMMYYYY(`${value}T00:00:00`) : placeholder}
         </Text>
       </TouchableOpacity>
 

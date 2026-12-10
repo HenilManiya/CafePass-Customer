@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { ActiveScheme } from '@/services/cafePassApi';
 import { Colors } from '@/constants/Colors';
+import { formatDateDDMMYYYY } from '@/utils/date';
 
 interface PromoSchemeCardProps {
   scheme: ActiveScheme;
@@ -17,12 +18,7 @@ export function PromoSchemeCard({ scheme, showEyebrow = false }: PromoSchemeCard
         {showEyebrow && <Text style={styles.eyebrow}>1-TIME CAFE PROMO</Text>}
         <Text style={styles.title}>{scheme.title}</Text>
         <Text style={styles.expiry}>
-          Valid until{' '}
-          {new Date(scheme.expires_at).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })}
+          Valid until {formatDateDDMMYYYY(scheme.expires_at)}
         </Text>
       </View>
       <View style={[styles.badge, scheme.claimed ? styles.badgeClaimed : styles.badgeAvailable]}>

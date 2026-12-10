@@ -11,6 +11,7 @@ import { fetchCustomerRewards } from '@/services/cafePassApi';
 import { QRModal } from '@/components/modals/QRModal';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusState } from '@/components/ui/StatusState';
+import { formatDateDDMMYYYY } from '@/utils/date';
 
 const RewardCard = memo(function RewardCard({
   item,
@@ -21,7 +22,7 @@ const RewardCard = memo(function RewardCard({
 }) {
   const isRedeemed = item.status !== 'AVAILABLE';
   const dateSource = item.created_at || item.updated_at;
-  const formattedDate = dateSource ? new Date(dateSource).toLocaleDateString() : '';
+  const formattedDate = dateSource ? formatDateDDMMYYYY(dateSource) : '';
   return (
     <View style={[styles.rewardCardContainer, isRedeemed && styles.rewardCardRedeemed]}>
       <View style={styles.rewardCardGradientWrapper}>
