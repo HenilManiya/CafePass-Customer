@@ -18,6 +18,7 @@
     },
     "android": {
       "package": "com.cafepass.customer",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#160B06",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -45,8 +46,7 @@
         {
           "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan cafe QR codes."
         }
-      ],
-      "@react-native-community/datetimepicker"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

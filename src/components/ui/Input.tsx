@@ -10,7 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { Eye, EyeOff } from '@/components/Icon';
-import { validatePhoneNumberLength, type CountryCode } from 'libphonenumber-js/max';
+import { validatePhoneNumberLength, type CountryCode } from 'libphonenumber-js/min';
 import RnPhoneInput, {
   getCountryByCca2,
   getCountryByPhoneNumber,
