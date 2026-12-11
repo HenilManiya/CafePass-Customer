@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -14,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useScreenSize } from '@/hooks/useScreenSize';
-import { fetchActiveCafes } from '@/services/cafePassApi';
+import { CAFES_PAGE_SIZE, fetchActiveCafes } from '@/services/cafePassApi';
 import { HomeHeader } from '@/components/ui/HomeHeader';
 import { CafeHeader } from '@/components/CafeHeader';
 import { StatusState } from '@/components/ui/StatusState';
@@ -28,32 +29,50 @@ export default function DiscoverCafesScreen() {
   const [cafes, setCafes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const loadCafes = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    try {
-      setCafes(await fetchActiveCafes());
-    } catch (err) {
-      console.error('[discover] Failed to load cafes:', err);
-    } finally {
-      if (isRefresh) setRefreshing(false);
-      else setLoading(false);
-    }
-  }, []);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
 
   useEffect(() => {
-    void loadCafes();
-  }, [loadCafes]);
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const query = searchQuery.trim().toLowerCase();
-  const filteredCafes = !query
-    ? cafes
-    : cafes.filter((c) =>
-        (c.name || '').toLowerCase().includes(query) ||
-        (c.branch_name || '').toLowerCase().includes(query) ||
-        (c.location || '').toLowerCase().includes(query)
-      );
+  const loadCafes = useCallback(
+    async (targetPage: number, mode: 'initial' | 'refresh' | 'more', queryText: string) => {
+      if (mode === 'initial') setLoading(true);
+      else if (mode === 'refresh') setRefreshing(true);
+      else setLoadingMore(true);
+
+      try {
+        const result = await fetchActiveCafes({
+          query: queryText,
+          page: targetPage,
+          pageSize: CAFES_PAGE_SIZE,
+        });
+        setPage(targetPage);
+        setHasMore(result.hasMore);
+        setCafes((prev) => {
+          if (targetPage === 0) return result.items;
+          const seen = new Set(prev.map((c) => c.id));
+          return [...prev, ...result.items.filter((c) => !seen.has(c.id))];
+        });
+      } catch (err) {
+        console.error('[discover] Failed to load cafes:', err);
+      } finally {
+        if (mode === 'initial') setLoading(false);
+        else if (mode === 'refresh') setRefreshing(false);
+        else setLoadingMore(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    void loadCafes(0, 'initial', debouncedQuery);
+  }, [debouncedQuery, loadCafes]);
 
   return (
     <View style={styles.container}>
@@ -82,14 +101,20 @@ export default function DiscoverCafesScreen() {
         </View>
 
         <FlatList
-          data={filteredCafes}
+          data={cafes}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          onEndReached={() => {
+            if (!loading && !refreshing && !loadingMore && hasMore) {
+              void loadCafes(page + 1, 'more', debouncedQuery);
+            }
+          }}
+          onEndReachedThreshold={0.4}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => loadCafes(true)}
+              onRefresh={() => loadCafes(0, 'refresh', debouncedQuery)}
               tintColor={Colors.dark.primary}
             />
           }
@@ -99,11 +124,16 @@ export default function DiscoverCafesScreen() {
               icon={<Coffee size={36} color={Colors.dark.primary} />}
               title="No Cafes Found"
               subtitle={
-                query
+                debouncedQuery
                   ? 'No partner cafes match your search.'
                   : 'Active partner cafes will appear here.'
               }
             />
+          }
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator size="small" color={Colors.dark.primary} style={styles.footerLoader} />
+            ) : undefined
           }
           renderItem={({ item }) => {
             const isCalendar = item.stamp_mode === 'calendar';
@@ -238,5 +268,6 @@ const styles = StyleSheet.create({
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rewardLabel: { color: Colors.dark.muted, fontSize: 12 },
   rewardValue: { color: Colors.dark.text, fontSize: 13, fontWeight: 'bold', flex: 1 },
+  footerLoader: { paddingVertical: 16 },
 });
 

@@ -48,4 +48,3 @@ export function openPhone(phone: string): void {
   if (!num) return;
   void openExternalUrl(`tel:${num}`);
 }
-

@@ -257,18 +257,43 @@ export async function fetchUnreadOfferCount(
   return count ?? 0;
 }
 
+export const CAFES_PAGE_SIZE = 10;
+
 /**
- * Fetches all active partner cafes for customer discovery.
+ * Fetches paginated active partner cafes with optional server-side search.
  */
-export async function fetchActiveCafes() {
-  const { data, error } = await supabase
+export async function fetchActiveCafes(options?: {
+  query?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const page = options?.page ?? 0;
+  const pageSize = options?.pageSize ?? CAFES_PAGE_SIZE;
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+  const trimmed = options?.query?.trim();
+
+  let req = supabase
     .from('cafes')
     .select('id, name, branch_name, location, logo_url, image_url, reward_title, max_punches, stamp_mode, calendar_duration_months, public_code')
-    .eq('is_active', true)
-    .order('name', { ascending: true });
+    .eq('is_active', true);
+
+  if (trimmed) {
+    const safe = trimmed.replace(/[%_,()]/g, ' ').trim();
+    if (safe) {
+      req = req.or(`name.ilike.%${safe}%,branch_name.ilike.%${safe}%,location.ilike.%${safe}%`);
+    }
+  }
+
+  const { data, error } = await req
+    .order('name', { ascending: true })
+    .range(from, to);
 
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return {
+    items: data ?? [],
+    hasMore: (data?.length ?? 0) === pageSize,
+  };
 }
 
 export interface ActiveScheme {
