@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { CAFES_PAGE_SIZE, fetchActiveCafes } from '@/services/cafePassApi';
 import { HomeHeader } from '@/components/ui/HomeHeader';
+import { LinearGradient } from '@/components/LinearGradient';
 import { CafeHeader } from '@/components/CafeHeader';
 import { StatusState } from '@/components/ui/StatusState';
 import { MapPin, Search, Coffee, X } from '@/components/Icon';
@@ -139,6 +140,7 @@ export default function DiscoverCafesScreen() {
             const isCalendar = item.stamp_mode === 'calendar';
             const rewardText = item.reward_title || 'Free Drink';
             const months = Math.max(1, Number(item.calendar_duration_months || 1));
+            const hasImage = Boolean(item.image_url);
 
             return (
               <TouchableOpacity
@@ -146,7 +148,7 @@ export default function DiscoverCafesScreen() {
                 onPress={() => router.push(`/cafe/${item.id}`)}
                 style={styles.cardWrapper}
               >
-                {item.image_url && (
+                {hasImage ? (
                   <Image
                     source={{ uri: item.image_url }}
                     style={styles.cardImage}
@@ -154,8 +156,13 @@ export default function DiscoverCafesScreen() {
                     cachePolicy="memory-disk"
                     transition={150}
                   />
+                ) : (
+                  <LinearGradient
+                    colors={[Colors.dark.hex_26140b, Colors.dark.hex_1c0f0a]}
+                    style={StyleSheet.absoluteFill}
+                  />
                 )}
-                <View style={styles.cardOverlay}>
+                <View style={[styles.cardOverlay, !hasImage && styles.cardOverlaySolid]}>
                   <View style={styles.cardContent}>
                     <View style={styles.cardHeaderRow}>
                       <CafeHeader
@@ -210,10 +217,10 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.dark.shadowLight,
+    backgroundColor: Colors.dark.hex_1c0f0a,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Colors.dark.borderSubtle,
+    borderColor: Colors.dark.primaryMuted,
     paddingHorizontal: 14,
     height: 46,
     gap: 10,
@@ -221,15 +228,16 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: Colors.dark.text, fontSize: 14 },
   listContent: { paddingHorizontal: '4%', paddingTop: 12, paddingBottom: 120, flexGrow: 1 },
   cardWrapper: {
-    borderRadius: 28,
+    borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Colors.dark.cardBorder,
-    backgroundColor: Colors.dark.cardBackground,
-    marginBottom: 18,
+    borderColor: Colors.dark.primaryMuted,
+    backgroundColor: Colors.dark.hex_1c0f0a,
+    marginBottom: 14,
   },
   cardImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   cardOverlay: { width: '100%', backgroundColor: Colors.dark.cardOverlay },
+  cardOverlaySolid: { backgroundColor: 'transparent' },
   cardContent: { padding: 18 },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -247,8 +255,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 12,
-    backgroundColor: Colors.dark.overlay,
+    borderRadius: 999,
+    backgroundColor: Colors.dark.primaryLight,
     borderWidth: 1,
     borderColor: Colors.dark.primaryMuted,
     alignItems: 'center',
@@ -257,10 +265,10 @@ const styles = StyleSheet.create({
   },
   locationBtnText: { color: Colors.dark.primary, fontSize: 11, fontWeight: '600' },
   modeBadge: {
-    backgroundColor: Colors.dark.badge,
+    backgroundColor: Colors.dark.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.dark.primaryMuted,
   },
