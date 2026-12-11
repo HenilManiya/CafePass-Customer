@@ -4,7 +4,6 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeHeader } from '@/components/ui/HomeHeader';
-import { useAuthStore } from '@/context/AuthContext';
 import { CameraPermissionView } from '@/components/scanner/CameraPermissionView';
 import { ScanFrame } from '@/components/scanner/ScanFrame';
 import { Colors } from '@/constants/Colors';
@@ -17,7 +16,6 @@ export default function ScanScreen() {
   const [scanned, setScanned] = useState(false);
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState>(defaultDialogState);
-  const { session, profile, signOut } = useAuthStore();
   const insets = useSafeAreaInsets();
 
   if (!permission) {
@@ -63,11 +61,7 @@ export default function ScanScreen() {
       
       <View style={styles.safeArea} pointerEvents="box-none">
         <View style={{ backgroundColor: Colors.dark.headerBackground, paddingTop: insets.top }}>
-          <HomeHeader
-            title="Scan Cafe QR"
-            userName={profile?.name || session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || 'Coffee Lover'}
-            onSignOut={signOut}
-          />
+          <HomeHeader title="Scan Cafe QR" />
         </View>
         <ScanFrame />
       </View>

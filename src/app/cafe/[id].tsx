@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, Linking, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
+import { openCafeLocation, openInstagram, openPhone } from '@/utils/linking';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/LinearGradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,9 +13,9 @@ import {
   subscribeToCustomerCafeUpdates,
 } from '@/services/cafePassApi';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
-import { Bell, ChevronLeft, QrCode, MapPin, Camera, Phone, X } from '@/components/Icon';
+import { Bell, QrCode, MapPin, Camera, Phone, X } from '@/components/Icon';
 import { CafeHeader } from '@/components/CafeHeader';
-import { CafePassLogo } from '@/components/CafePassLogo';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ConfettiBurst } from '@/components/ui/ConfettiBurst';
 import { PunchCard } from '@/components/cards/PunchCard';
 import { CalendarStampCard, CalendarStamp } from '@/components/cards/CalendarStampCard';
@@ -23,6 +24,7 @@ import { PromoSchemeCard } from '@/components/cards/PromoSchemeCard';
 import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 
 export default function CafeCardScreen() {
@@ -31,6 +33,7 @@ export default function CafeCardScreen() {
   const { session } = useAuthStore();
   const { unreadCount } = useUnreadNotifications(id);
   const router = useRouter();
+  const { isCompactW, isCompactH } = useScreenSize();
 
   const [card, setCard] = useState<any>(null);
   const [cafeDetails, setCafeDetails] = useState<any>(null);
@@ -316,60 +319,53 @@ export default function CafeCardScreen() {
   return (
     <View style={styles.container}>
       {cafeDetails?.image_url && (
-        <Image
-          source={{ uri: cafeDetails.image_url }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={200}
-        />
+        <>
+          <Image
+            source={{ uri: cafeDetails.image_url }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={200}
+          />
+          <LinearGradient
+            colors={[Colors.dark.overlay, Colors.dark.gradientDark, Colors.dark.hex_1c0f0a]}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
       )}
-      <LinearGradient
-        colors={[Colors.dark.overlay, Colors.dark.gradientDark, Colors.dark.hex_1c0f0a]}
-        style={StyleSheet.absoluteFill}
-      />
 
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-        <View style={styles.topHeader}>
-          <TouchableOpacity
-            onPress={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace('/');
+        <ScreenHeader
+          title="CafePass"
+          variant="overlay"
+          rightAction={
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: '/notifications',
+                  params: { cafeId: id, cafeName: cafeDetails?.name || '' },
+                })
               }
-            }}
-            style={styles.backButton}
-          >
-            <ChevronLeft size={24} color="white" />
-          </TouchableOpacity>
-          <View style={styles.headerTitleContainer} pointerEvents="none">
-            <CafePassLogo size={24} />
-            <Text style={styles.headerTitleText}>CafePass</Text>
-          </View>
-          <TouchableOpacity
-            onPress={() =>
-              router.push({
-                pathname: '/notifications',
-                params: { cafeId: id, cafeName: cafeDetails?.name || '' },
-              })
-            }
-            style={styles.backButton}
-          >
-            <Bell size={20} color={Colors.dark.primary} />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
+              style={[styles.bellButton, isCompactW && { width: 40, height: 40, borderRadius: 20 }]}
+            >
+              <Bell size={isCompactW ? 18 : 20} color={Colors.dark.primary} />
+              {unreadCount > 0 && (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          }
+        />
 
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isCompactH && { paddingTop: 8, paddingBottom: 16 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <MotiView
@@ -379,7 +375,7 @@ export default function CafeCardScreen() {
             style={styles.contentWrapper}
           >
             {cafeDetails && (
-              <View style={styles.cafeHeaderWrapper}>
+              <View style={[styles.cafeHeaderWrapper, isCompactH && { marginBottom: 12 }]}>
                 <CafeHeader
                   variant="large"
                   cafeName={cafeDetails.name}
@@ -475,38 +471,44 @@ export default function CafeCardScreen() {
               </View>
             </TouchableOpacity>
 
-            <View style={styles.actionLinksRow}>
-              {cafeDetails?.location && (
-                <TouchableOpacity
-                  onPress={() => {
-                    const loc = cafeDetails.location.trim();
-                    const url = /^https?:\/\//i.test(loc)
-                      ? loc
-                      : `https://maps.google.com/?q=${encodeURIComponent(loc)}`;
-                    void Linking.openURL(url);
-                  }}
-                  style={styles.actionLinkBtn}
-                >
-                  <MapPin size={24} color={Colors.dark.primary} />
-                </TouchableOpacity>
-              )}
-              {cafeDetails?.instagram_url && (
-                <TouchableOpacity
-                  onPress={() => Linking.openURL(cafeDetails.instagram_url)}
-                  style={styles.actionLinkBtn}
-                >
-                  <Camera size={24} color={Colors.dark.hex_e1306c} />
-                </TouchableOpacity>
-              )}
-              {cafeDetails?.mobile_number && (
-                <TouchableOpacity
-                  onPress={() => Linking.openURL(`tel:${cafeDetails.mobile_number}`)}
-                  style={styles.actionLinkBtn}
-                >
-                  <Phone size={24} color={Colors.dark.hex_34d399} />
-                </TouchableOpacity>
-              )}
-            </View>
+            {(() => {
+              const locationValue = cafeDetails?.location?.trim() || '';
+              const instagramValue = cafeDetails?.instagram_url?.trim() || '';
+              const phoneValue = cafeDetails?.mobile_number?.trim() || '';
+
+              if (!locationValue && !instagramValue && !phoneValue) {
+                return null;
+              }
+
+              return (
+                <View style={styles.actionLinksRow}>
+                  {Boolean(locationValue) && (
+                    <TouchableOpacity
+                      onPress={() => openCafeLocation(locationValue)}
+                      style={styles.actionLinkBtn}
+                    >
+                      <MapPin size={24} color={Colors.dark.primary} />
+                    </TouchableOpacity>
+                  )}
+                  {Boolean(instagramValue) && (
+                    <TouchableOpacity
+                      onPress={() => openInstagram(instagramValue)}
+                      style={styles.actionLinkBtn}
+                    >
+                      <Camera size={24} color={Colors.dark.hex_e1306c} />
+                    </TouchableOpacity>
+                  )}
+                  {Boolean(phoneValue) && (
+                    <TouchableOpacity
+                      onPress={() => openPhone(phoneValue)}
+                      style={styles.actionLinkBtn}
+                    >
+                      <Phone size={24} color={Colors.dark.hex_34d399} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              );
+            })()}
           </MotiView>
         </ScrollView>
 
@@ -561,16 +563,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  topHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    position: 'relative',
-    zIndex: 10,
-  },
-  backButton: {
+  bellButton: {
     width: 48,
     height: 48,
     backgroundColor: Colors.dark.shadowLight,
@@ -600,22 +593,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: 'bold',
   },
-  headerTitleContainer: {
-    position: 'absolute',
-    left: 0, right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  headerTitleText: {
-    fontFamily: Typography.sans,
-    fontSize: 14,
-    color: Colors.dark.textPrimary,
-    textTransform: 'uppercase',
-    letterSpacing: 2,
-    fontWeight: 'bold',
-  },
   scrollView: {
     flex: 1,
   },
@@ -624,7 +601,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 12,
     paddingBottom: 24,
   },
   contentWrapper: {

@@ -2,32 +2,43 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { CafePassLogo } from '@/components/CafePassLogo';
-import { Bell, LogOut } from '@/components/Icon';
+import { Bell } from '@/components/Icon';
+import { useAuthStore } from '@/context/AuthContext';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import { useScreenSize } from '@/hooks/useScreenSize';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
 interface HomeHeaderProps {
   title: string;
-  userName: string;
-  onSignOut: () => void;
 }
 
-export function HomeHeader({ title, userName, onSignOut }: HomeHeaderProps) {
+export function HomeHeader({ title }: HomeHeaderProps) {
   const router = useRouter();
+  const { session, profile } = useAuthStore();
   const { unreadCount } = useUnreadNotifications();
+  const { isCompactW, isCompactH } = useScreenSize();
+  const userName =
+    profile?.name ||
+    profile?.full_name ||
+    profile?.first_name ||
+    session?.user?.user_metadata?.name ||
+    session?.user?.user_metadata?.full_name ||
+    'Coffee Lover';
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, isCompactH && { paddingVertical: 9 }]}>
       <MotiView from={{ opacity: 0, translateX: -20 }} animate={{ opacity: 1, translateX: 0 }} style={styles.headerLeft}>
-        <CafePassLogo size={42} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.greetingText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        <CafePassLogo size={isCompactW ? 28 : 34} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.greetingText} numberOfLines={1} ellipsizeMode="tail">
             {greeting}, {userName}
           </Text>
-          <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{title}</Text>
+          <Text style={[styles.headerTitle, isCompactW && { fontSize: 18 }]} numberOfLines={1} ellipsizeMode="tail">
+            {title}
+          </Text>
         </View>
       </MotiView>
       <MotiView from={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} style={styles.actionsRow}>
@@ -41,9 +52,6 @@ export function HomeHeader({ title, userName, onSignOut }: HomeHeaderProps) {
             </View>
           )}
         </TouchableOpacity>
-        <TouchableOpacity onPress={onSignOut} style={styles.signOutButton}>
-          <LogOut size={16} color={Colors.dark.primary} />
-        </TouchableOpacity>
       </MotiView>
     </View>
   );
@@ -54,7 +62,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    padding: 16,
+    paddingHorizontal: '4%',
+    paddingVertical: 12,
     zIndex: 10,
     borderBottomWidth: 1,
     borderBottomColor: Colors.dark.borderSubtle,
@@ -63,20 +72,20 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     flex: 1,
-    marginRight: 12,
+    marginRight: 8,
   },
   greetingText: {
     color: Colors.dark.primary,
-    fontSize: 10,
+    fontSize: 9.5,
     textTransform: 'uppercase',
-    letterSpacing: 2,
+    letterSpacing: 1,
     fontWeight: 'bold',
     marginBottom: 2,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontFamily: Typography.serif,
     color: Colors.dark.text,
     letterSpacing: -0.5,
@@ -112,12 +121,5 @@ const styles = StyleSheet.create({
     color: Colors.dark.dark,
     fontSize: 9,
     fontWeight: 'bold',
-  },
-  signOutButton: {
-    backgroundColor: Colors.dark.primaryLight,
-    padding: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: Colors.dark.primaryMuted,
   },
 });

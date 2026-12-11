@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
   View,
   Text,
@@ -6,16 +6,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Dimensions,
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { CafePassLogo } from '@/components/CafePassLogo';
-import { LinearGradient } from '@/components/LinearGradient';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 interface AuthLayoutProps {
   title: ReactNode;
@@ -45,9 +44,8 @@ export function AuthLayout({
   maxLogoSize = 74,
   children,
 }: AuthLayoutProps) {
-  const [logoSize] = useState(() =>
-    Math.min(Dimensions.get('window').height * logoScale, maxLogoSize)
-  );
+  const { height, isCompactW, isCompactH } = useScreenSize();
+  const logoSize = Math.min(height * logoScale, isCompactH ? maxLogoSize * 0.85 : maxLogoSize);
   const insets = useSafeAreaInsets();
 
   return (
@@ -57,14 +55,14 @@ export function AuthLayout({
       keyboardVerticalOffset={Platform.OS === 'android' ? 30 : 0}
       style={styles.keyboardContainer}
     >
-      <LinearGradient
-        colors={[Colors.dark.background, Colors.dark.hex_2e1911]}
-        style={StyleSheet.absoluteFill}
-      />
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 24, 32) },
+          isCompactW && { paddingHorizontal: '4%' },
+          {
+            paddingTop: Math.max(insets.top + 16, 20),
+            paddingBottom: Math.max(insets.bottom + 20, 24),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
@@ -73,13 +71,15 @@ export function AuthLayout({
         <MotiView
           from={{ opacity: 0, translateY: -20 }}
           animate={{ opacity: 1, translateY: 0 }}
-          style={styles.headerContainer}
+          style={[styles.headerContainer, isCompactH && { marginBottom: 14 }]}
         >
           <View style={styles.logoWrapper}>
-            <CafePassLogo size={logoSize} />
+            <CafePassLogo size={isCompactW ? Math.min(logoSize, 48) : Math.min(logoSize, 56)} />
           </View>
-          <Text style={styles.appName}>{title}</Text>
-          <Text style={styles.appSubtitle}>{subtitle}</Text>
+          <View style={styles.headerTextCol}>
+            <Text style={[styles.appName, isCompactW && { fontSize: 26 }]}>{title}</Text>
+            <Text style={[styles.appSubtitle, isCompactW && { fontSize: 12 }]}>{subtitle}</Text>
+          </View>
         </MotiView>
 
         <MotiView
@@ -112,21 +112,27 @@ export function AuthLayout({
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
+    alignItems: 'center',
+    paddingHorizontal: '5%',
   },
   headerContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
     marginBottom: 20,
   },
   logoWrapper: {
-    marginBottom: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerTextCol: {
+    flexShrink: 1,
+    alignItems: 'flex-start',
   },
   appName: {
     fontSize: 26,
@@ -137,8 +143,8 @@ const styles = StyleSheet.create({
   appSubtitle: {
     color: Colors.dark.textSecondary,
     fontSize: 13,
-    marginTop: 4,
-    textAlign: 'center',
+    marginTop: 2,
+    textAlign: 'left',
   },
   card: {
     width: '100%',

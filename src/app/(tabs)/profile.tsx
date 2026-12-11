@@ -3,17 +3,19 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/context/AuthContext';
+import { useScreenSize } from '@/hooks/useScreenSize';
 import { deleteMyAccount, fetchProfileStats } from '@/services/cafePassApi';
 import { LinearGradient } from '@/components/LinearGradient';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { HomeHeader } from '@/components/ui/HomeHeader';
-import { User, ChevronRight, Clock, Info, Heart, Trash2 } from '@/components/Icon';
+import { User, ChevronRight, Clock, Info, Heart, Trash2, LogOut } from '@/components/Icon';
 import { DialogModal, DialogState, defaultDialogState } from '@/components/modals/DialogModal';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
 export default function Profile() {
   const router = useRouter();
+  const { isCompactW, isCompactH } = useScreenSize();
   const { session, profile, signOut } = useAuthStore();
   const userName = profile?.name || profile?.full_name || profile?.first_name || session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || 'Coffee Lover';
   const userEmail = session?.user?.email || 'user@example.com';
@@ -27,20 +29,11 @@ export default function Profile() {
     const userId = session?.user?.id;
     if (!userId) return;
 
-    let cancelled = false;
-    fetchProfileStats(userId)
-      .then((nextStats) => {
-        if (!cancelled) setStats(nextStats);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
+    fetchProfileStats(userId).then(setStats).catch(() => {});
   }, [session?.user?.id]);
 
   const menuItems = [
-    { id: 'rewards', icon: Heart, label: 'My Rewards' },
+    { id: 'my-rewards', icon: Heart, label: 'My Rewards' },
     { id: 'history', icon: Clock, label: 'Punch History' },
     { id: 'about', icon: Info, label: 'Help & Support' },
     { id: 'privacy', icon: Info, label: 'Privacy & Terms' },
@@ -81,81 +74,109 @@ export default function Profile() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={[Colors.dark.background, Colors.dark.hex_2e1911]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safeArea}>
-        <HomeHeader
-          title="Profile"
-          userName={userName}
-          onSignOut={signOut}
-        />
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <HomeHeader title="Profile" />
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            isCompactH && { paddingTop: 8, paddingBottom: 90 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
           {/* User Card */}
-          <MotiView from={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 100 }} style={styles.userCard}>
+          <MotiView
+            from={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 100 }}
+            style={[styles.userCard, isCompactH && { padding: '3%', marginBottom: 10 }]}
+          >
             <LinearGradient colors={[Colors.dark.hex_26140b, Colors.dark.hex_1c0f0a]} style={StyleSheet.absoluteFill} />
-            <View style={styles.avatarContainer}>
-              <User size={32} color={Colors.dark.primary} />
+            <View
+              style={[
+                styles.avatarContainer,
+                isCompactW && { width: 42, height: 42, borderRadius: 21, marginRight: 10 },
+              ]}
+            >
+              <User size={isCompactW ? 20 : 24} color={Colors.dark.primary} />
             </View>
             <View style={styles.userInfo}>
-              <Text style={styles.userName}>{userName}</Text>
-              <Text style={styles.userEmail}>{userEmail}</Text>
+              <Text style={[styles.userName, isCompactW && { fontSize: 16 }]} numberOfLines={1} adjustsFontSizeToFit>
+                {userName}
+              </Text>
+              <Text style={styles.userEmail} numberOfLines={1}>
+                {userEmail}
+              </Text>
               {userPhone && <Text style={styles.userPhone}>{userPhone}</Text>}
             </View>
           </MotiView>
 
           {/* Stats Row */}
-          <View style={styles.statsRow}>
-            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 200 }} style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.coffees}</Text>
+          <View style={[styles.statsRow, isCompactH && { rowGap: 8, marginBottom: 12 }]}>
+            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 200 }} style={[styles.statBox, isCompactH && { paddingVertical: 9 }]}>
+              <Text style={[styles.statNumber, isCompactW && { fontSize: 18 }]}>{stats.coffees}</Text>
               <Text style={styles.statLabel}>Coffees</Text>
             </MotiView>
-            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 300 }} style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.rewards}</Text>
+            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 300 }} style={[styles.statBox, isCompactH && { paddingVertical: 9 }]}>
+              <Text style={[styles.statNumber, isCompactW && { fontSize: 18 }]}>{stats.rewards}</Text>
               <Text style={styles.statLabel}>Rewards</Text>
             </MotiView>
-            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 400 }} style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.pending}</Text>
+            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 400 }} style={[styles.statBox, isCompactH && { paddingVertical: 9 }]}>
+              <Text style={[styles.statNumber, isCompactW && { fontSize: 18 }]}>{stats.pending}</Text>
               <Text style={styles.statLabel}>Available</Text>
             </MotiView>
-            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 500 }} style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.used}</Text>
+            <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 500 }} style={[styles.statBox, isCompactH && { paddingVertical: 9 }]}>
+              <Text style={[styles.statNumber, isCompactW && { fontSize: 18 }]}>{stats.used}</Text>
               <Text style={styles.statLabel}>Used</Text>
             </MotiView>
           </View>
 
           {/* Menu Items */}
-          <View style={styles.menuContainer}>
+          <View style={[styles.menuContainer, isCompactH && { marginBottom: 12, padding: 4 }]}>
             {menuItems.map((item, index) => {
               const Icon = item.icon;
               return (
                 <MotiView key={item.id} from={{ opacity: 0, translateX: -20 }} animate={{ opacity: 1, translateX: 0 }} transition={{ delay: 300 + index * 100 }}>
-                  <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={() => router.push(`/${item.id}` as any)}>
+                  <TouchableOpacity
+                    style={[styles.menuItem, isCompactH && { paddingVertical: 8 }]}
+                    activeOpacity={0.7}
+                    onPress={() => router.push({ pathname: `/${item.id}` as any, params: { from: 'profile' } })}
+                  >
                     <View style={styles.menuItemLeft}>
-                      <View style={styles.menuIconBox}>
-                        <Icon size={20} color={Colors.dark.primary} />
+                      <View
+                        style={[
+                          styles.menuIconBox,
+                          isCompactW && { width: 30, height: 30, borderRadius: 15, marginRight: 10 },
+                        ]}
+                      >
+                        <Icon size={isCompactW ? 15 : 17} color={Colors.dark.primary} />
                       </View>
-                      <Text style={styles.menuItemLabel}>{item.label}</Text>
+                      <Text style={[styles.menuItemLabel, isCompactW && { fontSize: 14 }]}>{item.label}</Text>
                     </View>
-                    <ChevronRight size={20} color={Colors.dark.textSecondary} />
+                    <ChevronRight size={18} color={Colors.dark.textSecondary} />
                   </TouchableOpacity>
                 </MotiView>
               );
             })}
           </View>
 
+          <TouchableOpacity
+            onPress={signOut}
+            style={[styles.logoutBtn, isCompactH && { paddingVertical: 10 }]}
+          >
+            <LogOut size={16} color={Colors.dark.primary} />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </TouchableOpacity>
 
-          
           <TouchableOpacity
             onPress={confirmDeleteAccount}
             disabled={deleting}
-            style={styles.deleteAccountBtn}
+            style={[styles.deleteAccountBtn, isCompactH && { paddingVertical: 10 }]}
           >
-            <Trash2 size={18} color={Colors.dark.error} />
+            <Trash2 size={16} color={Colors.dark.error} />
             <Text style={styles.deleteAccountText}>
               {deleting ? 'Deleting Account...' : 'Delete Account'}
             </Text>
           </TouchableOpacity>
-
-          <View style={styles.bottomPadding} />
         </ScrollView>
       </SafeAreaView>
       <DialogModal dialog={dialog} setDialog={setDialog} />
@@ -164,47 +185,59 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
+  container: { flex: 1 },
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100 },
-  userCard: { 
-    flexDirection: 'row', alignItems: 'center', padding: 20, borderRadius: 24,
-    marginBottom: 24, overflow: 'hidden', borderWidth: 1, borderColor: Colors.dark.borderSubtle,
+  scrollContent: { paddingHorizontal: '4%', paddingTop: 12, paddingBottom: 100 },
+  userCard: {
+    flexDirection: 'row', alignItems: 'center', padding: '4%', borderRadius: 20,
+    marginBottom: 14, overflow: 'hidden', borderWidth: 1, borderColor: Colors.dark.borderSubtle,
     shadowColor: Colors.dark.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 12
   },
   avatarContainer: {
-    width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.dark.primaryLight,
-    alignItems: 'center', justifyContent: 'center', marginRight: 16,
+    width: 50, height: 50, borderRadius: 25, backgroundColor: Colors.dark.primaryLight,
+    alignItems: 'center', justifyContent: 'center', marginRight: 14,
     borderWidth: 1, borderColor: Colors.dark.primaryMuted
   },
   userInfo: { flex: 1 },
-  userName: { fontSize: 20, fontWeight: 'bold', color: Colors.dark.text, marginBottom: 4, fontFamily: Typography.serif },
-  userEmail: { fontSize: 14, color: Colors.dark.textSecondary },
-  userPhone: { fontSize: 13, color: Colors.dark.muted, marginTop: 2 },
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, marginBottom: 32 },
+  userName: { fontSize: 18, fontWeight: 'bold', color: Colors.dark.text, marginBottom: 2, fontFamily: Typography.serif },
+  userEmail: { fontSize: 13, color: Colors.dark.textSecondary },
+  userPhone: { fontSize: 12, color: Colors.dark.muted, marginTop: 2 },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 16 },
   statBox: {
-    width: '47%', backgroundColor: Colors.dark.cardBackground, padding: 16, borderRadius: 20,
+    width: '48.5%', backgroundColor: Colors.dark.cardBackground, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 16,
     alignItems: 'center', borderWidth: 1, borderColor: Colors.dark.borderSubtle
   },
-  statNumber: { fontSize: 24, fontWeight: 'bold', color: Colors.dark.primary, marginBottom: 4, fontFamily: Typography.serif },
-  statLabel: { fontSize: 12, color: Colors.dark.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
-  menuContainer: { marginBottom: 32, backgroundColor: Colors.dark.cardBackground, borderRadius: 24, padding: 8, borderWidth: 1, borderColor: Colors.dark.borderSubtle },
-  menuItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: 16 },
+  statNumber: { fontSize: 20, fontWeight: 'bold', color: Colors.dark.primary, marginBottom: 2, fontFamily: Typography.serif },
+  statLabel: { fontSize: 11, color: Colors.dark.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
+  menuContainer: { marginBottom: 16, backgroundColor: Colors.dark.cardBackground, borderRadius: 20, padding: 6, borderWidth: 1, borderColor: Colors.dark.borderSubtle },
+  menuItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14 },
   menuItemLeft: { flexDirection: 'row', alignItems: 'center' },
-  menuIconBox: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.dark.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
-  menuItemLabel: { fontSize: 16, color: Colors.dark.text, fontWeight: '500' },
+  menuIconBox: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.dark.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  menuItemLabel: { fontSize: 15, color: Colors.dark.text, fontWeight: '500' },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.dark.primaryMuted,
+    backgroundColor: Colors.dark.cardBackground,
+    marginBottom: 10,
+  },
+  logoutText: { color: Colors.dark.primary, fontSize: 14, fontWeight: 'bold' },
   deleteAccountBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 16,
+    paddingVertical: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: Colors.dark.error,
     backgroundColor: Colors.dark.cardBackground,
     marginBottom: 16,
   },
-  deleteAccountText: { color: Colors.dark.error, fontSize: 15, fontWeight: 'bold' },
-  bottomPadding: { height: 40 }
+  deleteAccountText: { color: Colors.dark.error, fontSize: 14, fontWeight: 'bold' },
 });

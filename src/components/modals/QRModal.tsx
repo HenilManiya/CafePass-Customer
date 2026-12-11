@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Animated, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Animated, Modal } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { X, RefreshCw } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 import { refreshQrToken } from '@/services/cafePassApi';
 
@@ -19,8 +20,8 @@ export function QRModal({
   onClose,
   cafeId,
 }: QRModalProps) {
-  const { width } = useWindowDimensions();
-  const qrSize = Math.min(width, 420) * 0.5;
+  const { width, isCompactH } = useScreenSize();
+  const qrSize = Math.min(width, 420) * (isCompactH ? 0.44 : 0.5);
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +116,8 @@ export function QRModal({
   if (!render) return null;
 
   return (
-    <View style={styles.modalOverlay} pointerEvents="box-none">
+    <Modal visible={render} transparent animationType="none" onRequestClose={onClose}>
+      <View style={styles.modalOverlay} pointerEvents="box-none">
       <Animated.View style={[styles.modalBackdrop, { opacity }]}>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
       </Animated.View>
@@ -175,7 +177,8 @@ export function QRModal({
           </View>
         </View>
       </Animated.View>
-    </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -198,6 +201,7 @@ const styles = StyleSheet.create({
   },
   modalInner: {
     width: '100%',
+    backgroundColor: Colors.dark.hex_26140b,
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
     borderTopWidth: 1,
@@ -206,10 +210,10 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: '100%',
-    backgroundColor: Colors.dark.modalBackground,
-    paddingHorizontal: 32,
-    paddingTop: 32,
-    paddingBottom: 48,
+    backgroundColor: Colors.dark.hex_26140b,
+    paddingHorizontal: '5%',
+    paddingTop: 18,
+    paddingBottom: 24,
     alignItems: 'center',
   },
   modalHeaderRow: {
@@ -217,7 +221,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 8,
   },
   modalTitle: {
     fontFamily: Typography.serif,
@@ -234,17 +238,18 @@ const styles = StyleSheet.create({
   modalDesc: {
     color: Colors.dark.textSecondary,
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 14,
     fontSize: 14,
+    lineHeight: 20,
   },
   qrContainer: {
     backgroundColor: Colors.dark.text,
-    padding: 12,
-    borderRadius: 28,
+    padding: 10,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
-    borderWidth: 6,
+    marginBottom: 8,
+    borderWidth: 4,
     borderColor: Colors.dark.border,
     alignSelf: 'center',
   },

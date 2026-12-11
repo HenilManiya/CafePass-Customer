@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useAppUpdates } from '@/hooks/useAppUpdates';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { OfferNotificationBanner } from '@/components/ui/OfferNotificationBanner';
+import { LinearGradient } from '@/components/LinearGradient';
 import { Colors } from '@/constants/Colors';
 
 function RootLayoutNav() {
@@ -29,8 +30,22 @@ function RootLayoutNav() {
   if (!initialized) return null;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false }}>
+    <View style={{ flex: 1, backgroundColor: Colors.dark.background }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: Colors.dark.background },
+        }}
+        screenLayout={({ children }) => (
+          <View style={styles.screenBackground}>
+            <LinearGradient
+              colors={[Colors.dark.background, Colors.dark.hex_2e1911]}
+              style={StyleSheet.absoluteFill}
+            />
+            {children}
+          </View>
+        )}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
         <Stack.Screen name="privacy" options={{ headerShown: false }} />
@@ -79,7 +94,12 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: Platform.OS === 'web' ? 500 : undefined,
+    backgroundColor: Colors.dark.background,
     overflow: 'hidden',
+  },
+  screenBackground: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
   },
   liveBannerOverlay: {
     position: 'absolute',

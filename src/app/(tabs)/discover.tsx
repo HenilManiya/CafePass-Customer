@@ -6,16 +6,15 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  Linking,
   StyleSheet,
   Platform,
 } from 'react-native';
+import { openCafeLocation } from '@/utils/linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useAuthStore } from '@/context/AuthContext';
+import { useScreenSize } from '@/hooks/useScreenSize';
 import { fetchActiveCafes } from '@/services/cafePassApi';
-import { LinearGradient } from '@/components/LinearGradient';
 import { HomeHeader } from '@/components/ui/HomeHeader';
 import { CafeHeader } from '@/components/CafeHeader';
 import { StatusState } from '@/components/ui/StatusState';
@@ -24,42 +23,28 @@ import { Colors } from '@/constants/Colors';
 
 export default function DiscoverCafesScreen() {
   const router = useRouter();
-  const { session, profile, signOut } = useAuthStore();
+  const { isCompactH } = useScreenSize();
 
   const [cafes, setCafes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
+  const loadCafes = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
     try {
-      const data = await fetchActiveCafes();
-      setCafes(data);
+      setCafes(await fetchActiveCafes());
     } catch (err) {
       console.error('[discover] Failed to load cafes:', err);
     } finally {
-      setRefreshing(false);
+      if (isRefresh) setRefreshing(false);
+      else setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    async function init() {
-      try {
-        const data = await fetchActiveCafes();
-        if (!cancelled) setCafes(data);
-      } catch (err) {
-        console.error('[discover] Failed to load cafes:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void init();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void loadCafes();
+  }, [loadCafes]);
 
   const query = searchQuery.trim().toLowerCase();
   const filteredCafes = !query
@@ -70,24 +55,12 @@ export default function DiscoverCafesScreen() {
         (c.location || '').toLowerCase().includes(query)
       );
 
-  const userName =
-    profile?.name ||
-    profile?.full_name ||
-    profile?.first_name ||
-    session?.user?.user_metadata?.name ||
-    session?.user?.user_metadata?.full_name ||
-    'Coffee Lover';
-
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[Colors.dark.background, Colors.dark.hex_2e1911]}
-        style={StyleSheet.absoluteFill}
-      />
       <SafeAreaView style={styles.safeArea}>
-        <HomeHeader title="Discover Cafes" userName={userName} onSignOut={signOut} />
+        <HomeHeader title="Discover Cafes" />
 
-        <View style={styles.searchWrapper}>
+        <View style={[styles.searchWrapper, isCompactH && { paddingTop: 10 }]}>
           <View style={styles.searchBar}>
             <Search size={18} color={Colors.dark.muted} />
             <TextInput
@@ -116,7 +89,7 @@ export default function DiscoverCafesScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={handleRefresh}
+              onRefresh={() => loadCafes(true)}
               tintColor={Colors.dark.primary}
             />
           }
@@ -171,11 +144,7 @@ export default function DiscoverCafesScreen() {
                           <TouchableOpacity
                             onPress={(e) => {
                               e.stopPropagation?.();
-                              const loc = item.location.trim();
-                              const url = /^https?:\/\//i.test(loc)
-                                ? loc
-                                : `https://maps.google.com/?q=${encodeURIComponent(loc)}`;
-                              void Linking.openURL(url);
+                              openCafeLocation(item.location);
                             }}
                             style={styles.locationIconBtn}
                             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -205,9 +174,9 @@ export default function DiscoverCafesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
+  container: { flex: 1 },
   safeArea: { flex: 1 },
-  searchWrapper: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
+  searchWrapper: { paddingHorizontal: '4%', paddingTop: 14, paddingBottom: 6 },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -220,7 +189,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchInput: { flex: 1, color: Colors.dark.text, fontSize: 14 },
-  listContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 140, flexGrow: 1 },
+  listContent: { paddingHorizontal: '4%', paddingTop: 12, paddingBottom: 120, flexGrow: 1 },
   cardWrapper: {
     borderRadius: 28,
     overflow: 'hidden',

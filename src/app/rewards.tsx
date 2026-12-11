@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heart, Coffee } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
-import { LinearGradient } from '@/components/LinearGradient';
 import { useAuthStore } from '@/context/AuthContext';
 import { fetchCustomerRewards } from '@/services/cafePassApi';
 import { QRModal } from '@/components/modals/QRModal';
@@ -84,26 +83,10 @@ export default function RewardsScreen() {
     const userId = session?.user?.id;
     if (!userId) return;
 
-    let cancelled = false;
-    async function loadRewards() {
-      try {
-        const data = await fetchCustomerRewards(userId!);
-        if (!cancelled) {
-          setRewards(data);
-        }
-      } catch (err) {
-        console.error('Error fetching rewards', err);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadRewards();
-    return () => {
-      cancelled = true;
-    };
+    fetchCustomerRewards(userId)
+      .then(setRewards)
+      .catch((err) => console.error('Error fetching rewards', err))
+      .finally(() => setLoading(false));
   }, [session?.user?.id]);
 
   const handleUseReward = useCallback((cafeId: string, cafeLogo?: string) => {
@@ -121,7 +104,6 @@ export default function RewardsScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={[Colors.dark.background, Colors.dark.hex_2e1911]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safeArea}>
         <ScreenHeader title="My Rewards" />
 
@@ -159,9 +141,9 @@ export default function RewardsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
+  container: { flex: 1 },
   safeArea: { flex: 1 },
-  listContent: { padding: 20 },
+  listContent: { paddingHorizontal: '4%', paddingTop: 14, paddingBottom: 120 },
   rewardCardContainer: { borderRadius: 12, marginBottom: 12, overflow: 'hidden', elevation: 8, shadowColor: Colors.dark.shadowMedium, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, backgroundColor: Colors.dark.hex_f5d0a9 },
   rewardCardGradientWrapper: { flex: 1, backgroundColor: Colors.dark.hex_f5d0a9 },
   rewardCardContent: { padding: 12 },

@@ -2,7 +2,6 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { useRouter } from 'expo-router';
 import { QrCode } from '@/components/Icon';
-import { LinearGradient } from '@/components/LinearGradient';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 
@@ -16,10 +15,6 @@ export function CameraPermissionView({ onRequestPermission, hint }: CameraPermis
   
   return (
     <View style={styles.permissionContainer}>
-      <LinearGradient 
-        colors={[Colors.dark.background, Colors.dark.hex_2e1911]} 
-        style={StyleSheet.absoluteFill} 
-      />
       <MotiView 
         from={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -58,7 +53,6 @@ export function CameraPermissionView({ onRequestPermission, hint }: CameraPermis
 const styles = StyleSheet.create({
   permissionContainer: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 32,

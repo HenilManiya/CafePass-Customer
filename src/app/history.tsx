@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, FlatList } from 'react-native';
+import { openCafeLocation } from '@/utils/linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Clock, MapPin } from '@/components/Icon';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
-import { LinearGradient } from '@/components/LinearGradient';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusState } from '@/components/ui/StatusState';
 import { useAuthStore } from '@/context/AuthContext';
@@ -45,7 +45,7 @@ const HistoryRow = memo(function HistoryRow({
           </View>
           {item.location && (
             <TouchableOpacity
-              onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(item.location!)}`)}
+              onPress={() => openCafeLocation(item.location!)}
               style={styles.historyMapBtn}
             >
               <MapPin size={12} color={Colors.dark.primary} />
@@ -72,26 +72,10 @@ export default function HistoryScreen() {
     const userId = session?.user?.id;
     if (!userId) return;
 
-    let cancelled = false;
-    async function loadHistory() {
-      try {
-        const items = await fetchCustomerHistory(userId!);
-        if (!cancelled) {
-          setHistory(items);
-        }
-      } catch (err) {
-        console.error('Error fetching history', err);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadHistory();
-    return () => {
-      cancelled = true;
-    };
+    fetchCustomerHistory(userId)
+      .then(setHistory)
+      .catch((err) => console.error('Error fetching history', err))
+      .finally(() => setLoading(false));
   }, [session?.user?.id]);
 
   const handlePressCafe = useCallback((cafeId?: string) => {
@@ -113,7 +97,6 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={[Colors.dark.background, Colors.dark.hex_1c0f0a]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safeArea}>
         <ScreenHeader title="Punch History" />
 
@@ -145,7 +128,7 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
+  container: { flex: 1 },
   safeArea: { flex: 1 },
   listContent: { padding: 20 },
   historyRow: { flexDirection: 'row', minHeight: 90 },

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Animated, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, View, Text, StyleSheet } from 'react-native';
 import { AnimatedView as MotiView } from '@/components/ui/AnimatedView';
 import { Colors } from '@/constants/Colors';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 export function ScanFrame() {
-  const { width } = useWindowDimensions();
-  const frameSize = Math.min(width * 0.65, 260);
+  const { width, isCompactH } = useScreenSize();
+  const frameSize = Math.min(width * (isCompactH ? 0.58 : 0.65), 260);
   const scanRange = frameSize / 2 - 14;
   const [scanAnim] = useState(() => new Animated.Value(0));
 

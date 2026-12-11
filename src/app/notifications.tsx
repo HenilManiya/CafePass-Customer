@@ -3,7 +3,6 @@ import { View, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuthStore } from '@/context/AuthContext';
-import { LinearGradient } from '@/components/LinearGradient';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusState } from '@/components/ui/StatusState';
 import { OfferNotificationBanner } from '@/components/ui/OfferNotificationBanner';
@@ -31,45 +30,26 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
+  const loadOffers = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
     try {
       const data = await fetchCafeOffers(cafeId, userId);
       setOffers(data);
+      if (!isRefresh) void markNotificationsRead(userId, cafeId);
     } catch (err) {
       console.error('[notifications] Failed to load offers:', err);
     } finally {
-      setRefreshing(false);
+      if (isRefresh) setRefreshing(false);
+      else setLoading(false);
     }
   }, [cafeId, userId]);
 
   useEffect(() => {
-    let cancelled = false;
-    async function init() {
-      try {
-        const data = await fetchCafeOffers(cafeId, userId);
-        if (!cancelled) {
-          setOffers(data);
-          void markNotificationsRead(userId, cafeId);
-        }
-      } catch (err) {
-        console.error('[notifications] Failed to load offers:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void init();
-    return () => {
-      cancelled = true;
-    };
-  }, [cafeId, userId]);
+    void loadOffers();
+  }, [loadOffers]);
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[Colors.dark.background, Colors.dark.hex_2e1911]}
-        style={StyleSheet.absoluteFill}
-      />
       <SafeAreaView style={styles.safeArea}>
         <ScreenHeader title={cafeName ? `${cafeName} Offers` : 'Notifications'} />
 
@@ -81,7 +61,7 @@ export default function NotificationsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={handleRefresh}
+              onRefresh={() => loadOffers(true)}
               tintColor={Colors.dark.primary}
             />
           }
@@ -121,7 +101,7 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
+  container: { flex: 1 },
   safeArea: { flex: 1 },
   listContent: { padding: 16, flexGrow: 1 },
 });

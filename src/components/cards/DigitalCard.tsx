@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { CafeHeader } from '@/components/CafeHeader';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 interface DigitalCardProps {
   item: any;
@@ -12,6 +13,7 @@ interface DigitalCardProps {
 
 export function DigitalCard({ item, index }: DigitalCardProps) {
   const router = useRouter();
+  const { isCompactW, isCompactH } = useScreenSize();
   const isCalendarMode = item?.cafes?.stamp_mode === 'calendar';
   const durationMonths = Math.max(1, Number(item?.cafes?.calendar_duration_months || 1));
   const now = new Date();
@@ -46,8 +48,8 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
         />
         
         <View style={styles.cardOverlay}>
-          <View style={styles.cardContent}>
-            <View style={styles.cardHeader}>
+          <View style={[styles.cardContent, isCompactW && { padding: 14 }]}>
+            <View style={[styles.cardHeader, isCompactH && { marginBottom: 14 }]}>
               <CafeHeader 
                 variant="small" 
                 cafeName={item.cafes?.name} 
@@ -106,7 +108,7 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
 
 const styles = StyleSheet.create({
   cardContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   cardWrapper: {
     borderRadius: 32,

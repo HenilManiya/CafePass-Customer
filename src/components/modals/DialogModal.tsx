@@ -3,6 +3,7 @@ import { AnimatedView as MotiView, AnimatePresence } from '@/components/ui/Anima
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { AlertCircle, CheckCircle2, Info } from '@/components/Icon';
+import { useScreenSize } from '@/hooks/useScreenSize';
 
 export type DialogType = 'success' | 'error' | 'info' | 'warning';
 
@@ -33,6 +34,7 @@ interface DialogModalProps {
 }
 
 export function DialogModal({ dialog, setDialog }: DialogModalProps) {
+  const { isCompactW } = useScreenSize();
   const close = () => {
     setDialog({ ...dialog, visible: false });
   };
@@ -69,7 +71,7 @@ export function DialogModal({ dialog, setDialog }: DialogModalProps) {
               animate={{ opacity: 1, scale: 1, translateY: 0 }}
               exit={{ opacity: 0, scale: 0.9, translateY: 20 }}
               transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-              style={styles.modalContent}
+              style={[styles.modalContent, isCompactW && { padding: 18 }]}
             >
               <View style={styles.iconContainer}>
                 {dialog.type === 'success' && <CheckCircle2 size={48} color={Colors.dark.hex_34d399} />}
