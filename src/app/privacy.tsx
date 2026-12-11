@@ -20,7 +20,7 @@ const SECTIONS = [
   },
   {
     title: '4. Your Rights & Account Deletion',
-    body: 'You can permanently delete your account and associated profile data at any time from Profile → Delete Account.',
+    body: 'You can permanently delete your CafePass account at any time by opening the app and tapping Profile → Delete Account, or by emailing priimeailabs@gmail.com from your registered email with the subject "Delete CafePass Account". Deleting your account permanently removes your profile (name, email, phone, DOB), push token, loyalty cards, stamps, and rewards immediately with no retention period.',
   },
   {
     title: '5. Terms of Service',
