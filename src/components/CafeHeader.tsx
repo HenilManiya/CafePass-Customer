@@ -18,9 +18,9 @@ export function CafeHeader({
   logoUrl,
   variant = 'large'
 }: CafeHeaderProps) {
-  const { width, isCompactW } = useScreenSize();
-  const smallSize = Math.min(Math.round(width * 0.12), 52);
-  const largeSize = isCompactW ? 80 : 96;
+  const { isCompactW } = useScreenSize();
+  const smallSize = isCompactW ? 36 : 42;
+  const largeSize = isCompactW ? 44 : 48;
   const isLarge = variant === 'large';
 
   return (
@@ -32,7 +32,7 @@ export function CafeHeader({
         <View
           style={
             isLarge
-              ? styles.imageContainerLarge
+              ? [styles.imageContainerLarge, { borderRadius: largeSize / 2 }]
               : [styles.imageContainerSmall, { borderRadius: smallSize / 2 }]
           }
         >
@@ -55,7 +55,8 @@ export function CafeHeader({
         <Text
           style={[
             styles.titleText,
-            isLarge ? styles.titleTextLarge : styles.titleTextSmall
+            isLarge ? styles.titleTextLarge : styles.titleTextSmall,
+            isCompactW && { fontSize: isLarge ? 18 : 17 },
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit={true}
@@ -66,7 +67,7 @@ export function CafeHeader({
 
         {branchName && (
           <View style={styles.branchContainer}>
-            <MapPin size={isLarge ? 14 : 12} color={Colors.dark.textSecondary} />
+            <MapPin size={11} color={Colors.dark.textSecondary} />
             <Text 
               style={[
                 styles.branchText,
@@ -93,28 +94,21 @@ const styles = StyleSheet.create({
   },
   containerLarge: {
     width: '100%',
-    paddingHorizontal: 8,
-    marginTop: 8,
+    paddingHorizontal: 4,
   },
   containerSmall: {
-    paddingRight: 12,
+    paddingRight: 10,
   },
   imageContainerLarge: {
-    marginRight: 16,
-    borderRadius: 32,
+    marginRight: 12,
   },
   imageContainerSmall: {
-    marginRight: 12,
+    marginRight: 10,
   },
   image: {
     backgroundColor: Colors.dark.border,
     borderWidth: 1.5,
     borderColor: Colors.dark.badge,
-  },
-  imageLarge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
   },
   textContainer: {
     flex: 1,
@@ -126,33 +120,33 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   titleTextLarge: {
-    fontSize: 30,
+    fontSize: 20,
     fontWeight: 'bold',
     textShadowColor: 'rgba(0, 0, 0, 0.55)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
   titleTextSmall: {
-    fontSize: 24,
+    fontSize: 19,
   },
   branchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 2,
   },
   branchText: {
     color: Colors.dark.textSecondary,
-    marginLeft: 6,
+    marginLeft: 5,
     flex: 1,
     textTransform: 'uppercase',
   },
   branchTextLarge: {
-    fontSize: 12,
-    letterSpacing: 2,
+    fontSize: 10,
+    letterSpacing: 1,
     fontWeight: 'bold',
   },
   branchTextSmall: {
     fontSize: 10,
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
 });

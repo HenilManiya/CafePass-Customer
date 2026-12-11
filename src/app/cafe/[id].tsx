@@ -336,7 +336,7 @@ export default function CafeCardScreen() {
 
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <ScreenHeader
-          title="CafePass"
+          title="Loyalty Card"
           variant="overlay"
           rightAction={
             <TouchableOpacity
@@ -375,7 +375,7 @@ export default function CafeCardScreen() {
             style={styles.contentWrapper}
           >
             {cafeDetails && (
-              <View style={[styles.cafeHeaderWrapper, isCompactH && { marginBottom: 12 }]}>
+              <View style={[styles.cafeHeaderWrapper, isCompactH && { marginBottom: 10 }]}>
                 <CafeHeader
                   variant="large"
                   cafeName={cafeDetails.name}
@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
     paddingBottom: 24,
   },
   contentWrapper: {
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cafeHeaderWrapper: {
-    marginBottom: 10,
+    marginBottom: 14,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
