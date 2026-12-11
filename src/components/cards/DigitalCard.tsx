@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { CafeHeader } from '@/components/CafeHeader';
+import { LinearGradient } from '@/components/LinearGradient';
 import { Colors } from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -32,6 +33,8 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
   const rewardTitle = item?.cafes?.reward_title || 'Free drink';
   const displayCustomerId = item?.cafes?.cafe_customers?.[0]?.customer_code || null;
 
+  const hasImage = Boolean(item.cafes?.image_url);
+
   return (
     <View style={styles.cardContainer}>
       <TouchableOpacity
@@ -39,17 +42,24 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
         onPress={() => router.push(`/cafe/${item.cafe_id}`)}
         style={styles.cardWrapper}
       >
-        <Image
-          source={{ uri: item.cafes?.image_url || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80' }}
-          style={styles.cardImage}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={150}
-        />
-        
-        <View style={styles.cardOverlay}>
+        {hasImage ? (
+          <Image
+            source={{ uri: item.cafes.image_url }}
+            style={styles.cardImage}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={150}
+          />
+        ) : (
+          <LinearGradient
+            colors={[Colors.dark.hex_26140b, Colors.dark.hex_1c0f0a]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+
+        <View style={[styles.cardOverlay, !hasImage && styles.cardOverlaySolid]}>
           <View style={[styles.cardContent, isCompactW && { padding: 14 }]}>
-            <View style={[styles.cardHeader, isCompactH && { marginBottom: 14 }]}>
+            <View style={[styles.cardHeader, isCompactH && { marginBottom: 12 }]}>
               <CafeHeader 
                 variant="small" 
                 cafeName={item.cafes?.name} 
@@ -58,24 +68,25 @@ export function DigitalCard({ item, index }: DigitalCardProps) {
               />
 
               <View style={styles.badgesCol}>
-                <View style={styles.punchesBadge}>
-                  {isCalendarMode ? (
-                    <Text style={styles.punchesText}>{monthStampsCount}<Text style={styles.punchesRequired}>d</Text></Text>
-                  ) : (
-                    <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+                <View style={styles.badgesRow}>
+                  {rewards > 0 && (
+                    <View style={styles.rewardsBadge}>
+                      <Text style={styles.rewardsText}>🎁 {rewards}</Text>
+                    </View>
                   )}
+                  <View style={styles.punchesBadge}>
+                    {isCalendarMode ? (
+                      <Text style={styles.punchesText}>{monthStampsCount}<Text style={styles.punchesRequired}>d</Text></Text>
+                    ) : (
+                      <Text style={styles.punchesText}>{punches}<Text style={styles.punchesRequired}>/{required}</Text></Text>
+                    )}
+                  </View>
                 </View>
                 {displayCustomerId && (
                   <Text style={styles.memberIdText}>{displayCustomerId}</Text>
                 )}
               </View>
             </View>
-
-            {rewards > 0 && (
-              <View style={styles.rewardsBadge}>
-                <Text style={styles.rewardsText}>🎁 {rewards}</Text>
-              </View>
-            )}
 
             <View style={styles.progressContainer}>
               <View style={styles.progressHeader}>
@@ -111,11 +122,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardWrapper: {
-    borderRadius: 32,
+    borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Colors.dark.cardBorder,
-    backgroundColor: Colors.dark.cardBackground,
+    borderColor: Colors.dark.primaryMuted,
+    backgroundColor: Colors.dark.hex_1c0f0a,
   },
   cardImage: {
     position: 'absolute',
@@ -130,18 +141,27 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: Colors.dark.cardOverlay,
   },
+  cardOverlaySolid: {
+    backgroundColor: 'transparent',
+  },
   cardContent: {
-    padding: 20,
+    padding: 18,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 20,
+    marginBottom: 16,
+    gap: 10,
   },
   badgesCol: {
     alignItems: 'flex-end',
     gap: 4,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   memberIdText: {
     color: Colors.dark.primary,
@@ -150,19 +170,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   punchesBadge: {
-    backgroundColor: Colors.dark.badge,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    backgroundColor: Colors.dark.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
+    borderColor: Colors.dark.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   punchesText: {
     color: Colors.dark.text,
     fontWeight: 'bold',
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: Typography.serif,
   },
   punchesRequired: {
@@ -170,15 +190,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   rewardsBadge: {
-    position: 'absolute',
-    top: 20,
-    right: 80,
-    backgroundColor: Colors.dark.badge,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    backgroundColor: Colors.dark.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
+    borderColor: Colors.dark.primaryMuted,
   },
   rewardsText: {
     color: Colors.dark.text,
@@ -186,12 +203,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   progressContainer: {
-    marginTop: 4,
+    marginTop: 2,
   },
   progressHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     marginBottom: 8,
   },
   progressLabel: {
@@ -210,13 +228,11 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   progressBarTrack: {
-    height: 10,
+    height: 8,
     width: '100%',
-    backgroundColor: Colors.dark.border,
+    backgroundColor: Colors.dark.primaryLight,
     borderRadius: 999,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.dark.shadowMedium,
   },
   progressBarFill: {
     height: '100%',
